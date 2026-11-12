@@ -15,8 +15,7 @@
 // On ne montre JAMAIS une réservation qui ne lui appartient pas.
 // ============================================================
 
-require_once '../../includes/config.php';
-require_once '../../includes/session.php';
+require_once __DIR__ . '/../../includes/bootstrap.php';
 
 // ===== PAGINATION (10 éléments par page) =====
 require_once '../../includes/pagination.php';

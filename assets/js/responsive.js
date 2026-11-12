@@ -124,6 +124,34 @@
     }
 
     ready(function () {
+        var nav = document.getElementById('navbarNav');
+        var navToggle = document.getElementById('primaryNavToggle');
+        if (nav && navToggle) {
+            nav.addEventListener('shown.bs.collapse', function () {
+                navToggle.setAttribute('aria-expanded', 'true');
+                navToggle.setAttribute('aria-label', 'Fermer le menu');
+            });
+            nav.addEventListener('hidden.bs.collapse', function () {
+                navToggle.setAttribute('aria-expanded', 'false');
+                navToggle.setAttribute('aria-label', 'Ouvrir le menu');
+            });
+            nav.addEventListener('click', function (event) {
+                var link = event.target.closest('a');
+                if (!link || !window.matchMedia(MOBILE_BREAKPOINT).matches) return;
+                if (window.bootstrap && window.bootstrap.Collapse) {
+                    window.bootstrap.Collapse.getOrCreateInstance(nav).hide();
+                } else {
+                    nav.classList.remove('show');
+                    navToggle.setAttribute('aria-expanded', 'false');
+                }
+            });
+            navToggle.addEventListener('click', function () {
+                if (!window.bootstrap || !window.bootstrap.Collapse) {
+                    nav.classList.toggle('show');
+                    navToggle.setAttribute('aria-expanded', nav.classList.contains('show') ? 'true' : 'false');
+                }
+            });
+        }
         runForCurrentWidth();
         window.addEventListener('resize', throttle(runForCurrentWidth, 200));
     });

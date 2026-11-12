@@ -8,8 +8,7 @@
 
 $page_title = 'Recherche de médicaments - PharmaGeo';
 $geo_reload = true; // recalcul des distances si la position change
-require_once '../../includes/config.php';
-require_once '../../includes/session.php';
+require_once __DIR__ . '/../../includes/bootstrap.php';
 require_once '../../includes/geo.php';
 require_once '../../includes/medicament_resolve.php';
 
@@ -419,10 +418,11 @@ if (!empty($pharmacies_result)) {
     <link rel="apple-touch-icon" sizes="180x180" href="<?php echo BASE_URL; ?>assets/identite/favicons/apple-touch-icon.png">
     <link rel="manifest" href="<?php echo BASE_URL; ?>assets/identite/favicons/site.webmanifest">
     <meta property="og:image" content="<?php echo BASE_URL; ?>assets/identite/reseaux-sociaux/og-image-1200x630.png">
+    <link rel="stylesheet" href="<?php echo BASE_URL; ?>assets/css/site-layout.css">
 </head>
 <body>
     <!-- ===== HEADER ===== -->
-    <?php include_once '../../includes/header.php'; ?>
+    <?php include_once '../../includes/site_nav.php'; ?>
 
     <!-- ============================================================
          HERO — ACCROCHE + ZONE DE RECHERCHE
@@ -1551,7 +1551,7 @@ if (!empty($pharmacies_result)) {
     </main>
 
     <!-- ===== FOOTER ===== -->
-    <?php include_once '../../includes/footer.php'; ?>
+    <?php include_once '../../includes/site_footer.php'; ?>
 
     <!-- Données utilisées par l'interface (lecture seule) -->
     <script>
@@ -1562,5 +1562,6 @@ if (!empty($pharmacies_result)) {
     <script src="<?php echo BASE_URL; ?>assets/js/recherche.js"></script>
     <!-- Interface de la page de recherche : modes de saisie, suggestions, filtres, carte -->
     <script src="<?php echo BASE_URL; ?>assets/js/recherche_ui.js"></script>
+<script src='<?php echo BASE_URL; ?>assets/js/responsive.js' defer></script>
 </body>
 </html>

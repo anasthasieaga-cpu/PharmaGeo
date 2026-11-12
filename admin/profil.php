@@ -1,16 +1,10 @@
 <?php
-session_start();
-require_once __DIR__ . '/../includes/config.php';
+require_once __DIR__ . '/../includes/bootstrap.php';
 
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'administrateur') {
     header('Location: ' . BASE_URL . 'connexion.php');
     exit();
 }
-
-$pdo = new PDO("mysql:host=localhost;dbname=gestion_soutenance;charset=utf8mb4", "root", "", [
-    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
-]);
 
 $error = '';
 $success = '';

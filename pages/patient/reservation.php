@@ -9,8 +9,7 @@
 // (voir includes/reservation_fonctions.php).
 // ============================================================
 
-require_once '../../includes/config.php';
-require_once '../../includes/session.php';
+require_once __DIR__ . '/../../includes/bootstrap.php';
 require_once '../../includes/reservation_fonctions.php';
 
 // ===== UTILISATEUR CONNECTÉ ? =====

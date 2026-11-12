@@ -64,6 +64,31 @@ input, select, textarea, button { font-family: inherit; }
     max-height: calc(100vh - 90px);
     overflow-y: auto;
 }
+.navbar .navbar-toggler { width:48px; height:44px; display:inline-flex; align-items:center; justify-content:center; color:#fff; background:rgba(255,255,255,.12); box-shadow:0 0 0 1px rgba(255,255,255,.42); }
+.navbar .navbar-toggler:focus { box-shadow:0 0 0 3px rgba(255,255,255,.42); }
+.navbar-custom .navbar-toggler { flex:0 0 48px; min-width:48px; min-height:44px; padding:8px !important; border:1px solid #16A34A !important; background:#fff !important; box-shadow:0 2px 8px rgba(15,46,25,.12) !important; opacity:1 !important; }
+.navbar-custom .navbar-toggler-icon { width:26px; height:26px; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cpath stroke='%2316A34A' stroke-width='2.8' stroke-linecap='round' d='M4 7h22M4 15h22M4 23h22'/%3E%3C/svg%3E") !important; }
+.pg-menu-icon { width:24px; display:grid; gap:5px; }
+.pg-menu-icon span { display:block; width:24px; height:3px; border-radius:3px; background:#fff; }
+.navbar-collapse.collapsing { transition:height .28s ease; }
+.navbar-collapse.show { padding:10px 0 14px; }
+.navbar .navbar-nav { min-width:0; }
+.navbar .nav-link { overflow-wrap:anywhere; }
+@media (max-width:991.98px) {
+    .navbar-expand-lg .navbar-collapse { display:none !important; }
+    .navbar-expand-lg .navbar-collapse.show,
+    .navbar-expand-lg .navbar-collapse.collapsing { display:block !important; }
+    .navbar-expand-lg .navbar-toggler { display:inline-flex !important; visibility:visible !important; position:relative; z-index:2; flex:0 0 48px; }
+    .navbar-custom > .container { display:flex !important; flex-wrap:nowrap !important; justify-content:space-between; gap:12px; }
+    .navbar-custom .navbar-brand { flex:1 1 auto; min-width:0; margin-right:0; }
+    .navbar-custom .navbar-brand .pg-brand-wordmark { width:auto !important; height:42px !important; max-width:min(58vw,220px) !important; flex:0 1 auto !important; object-fit:contain; }
+    .navbar > .container { flex-wrap:wrap; }
+    .navbar-collapse { flex-basis:100%; }
+    .navbar-collapse .navbar-nav, .navbar-collapse .nav-item { width:100%; }
+    .navbar-collapse .navbar-nav { align-items:stretch; }
+    .navbar-collapse .nav-item > .nav-link { min-height:44px; display:flex; align-items:center; gap:.5rem; }
+    .navbar-collapse .nav-item form { padding:.55rem .75rem; }
+}
 @media (max-width: 575.98px) {
     .navbar-collapse .navbar-nav { row-gap: 2px; }
     .navbar-collapse .nav-link { padding: 12px 16px !important; }
@@ -292,6 +317,10 @@ input, select, textarea, button { font-family: inherit; }
     -webkit-overflow-scrolling: touch;
     scrollbar-width: thin;
 }
+.table:not(.pgd-table) { min-width:640px; }
+.table-responsive, .table-wrap, .table-container { max-width:100%; overflow-x:auto; }
+.pgd-table { width:100%; table-layout:fixed; }
+td, th, p, .card-title, .card-text { overflow-wrap:anywhere; }
 .table-responsive::-webkit-scrollbar { height: 6px; }
 .table-responsive::-webkit-scrollbar-thumb {
     background: rgba(22,163,74, 0.5);
@@ -309,6 +338,12 @@ input, select, textarea, button { font-family: inherit; }
    FORMULAIRES — éviter le zoom automatique iOS
    ============================================================ */
 @media (max-width: 767.98px) {
+    .row > [class*="col-"] { min-width:0; }
+    .container, .container-fluid { max-width:100%; }
+    .leaflet-container { min-height:260px; }
+    .chart-container, .chart-wrapper { max-width:100%; overflow:hidden; }
+    .chart-container canvas, .chart-wrapper canvas { width:100% !important; }
+    .btn, .btn-action { min-height:42px; }
     input, select, textarea {
         font-size: 16px !important;
     }

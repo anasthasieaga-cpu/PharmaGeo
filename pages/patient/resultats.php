@@ -11,7 +11,7 @@
 // de maintenir deux pages de résultats qui divergent.
 // ============================================================
 
-require_once '../../includes/config.php';
+require_once __DIR__ . '/../../includes/bootstrap.php';
 
 $redirection = BASE_URL . 'pages/patient/recherche.php';
 if (isset($_GET['q'])) {
@@ -33,8 +33,7 @@ exit;
 
 $page_title = 'Résultats de recherche - PharmaGeo';
 $geo_reload = true; // recalcul des distances si la position change
-require_once '../../includes/config.php';
-require_once '../../includes/session.php';
+require_once __DIR__ . '/../../includes/bootstrap.php';
 require_once '../../includes/geo.php';
 
 // ===== POSITION DE RÉFÉRENCE POUR LES DISTANCES =====

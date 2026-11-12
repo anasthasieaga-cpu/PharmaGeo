@@ -5,29 +5,7 @@
 // réservations, médicaments populaires, patients et tendances).
 // ============================================================
 
-// ===== ACTIVATION DES ERREURS =====
-error_reporting(E_ALL);
-ini_set('display_errors', 1);
-
-// ===== DÉFINITION DES CONSTANTES =====
-define('BASE_URL', 'http://localhost/pharmageo/');
-
-// ===== FONCTIONS UTILITAIRES =====
-require_once __DIR__ . '/../includes/fonctions.php';
-
-// ===== CONNEXION À LA BASE DE DONNÉES =====
-try {
-    $pdo = new PDO("mysql:host=localhost;dbname=gestion_soutenance;charset=utf8mb4", "root", "");
-    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-    $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
-} catch(PDOException $e) {
-    die("Erreur de connexion à la base de données : " . $e->getMessage());
-}
-
-// ===== GESTION DES SESSIONS =====
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+require_once __DIR__ . '/../includes/bootstrap.php';
 
 // ===== VÉRIFICATION PHARMACIEN =====
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'pharmacien') {

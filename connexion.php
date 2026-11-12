@@ -5,8 +5,7 @@
 // rediriger selon son rôle (administrateur, pharmacien, patient).
 // ============================================================
 $page_title = 'Connexion - PharmaGeo';
-require_once 'includes/config.php';
-require_once 'includes/session.php';
+require_once __DIR__ . '/includes/bootstrap.php';
 
 // ===== VARIABLES =====
 $error = '';

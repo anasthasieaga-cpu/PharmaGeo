@@ -4,26 +4,8 @@
 // Déconnecte l'utilisateur, journalise l'action, détruit la
 // session puis affiche une page de confirmation.
 // ============================================================
-// ===== ACTIVATION DES ERREURS =====
-error_reporting(E_ALL);
-ini_set('display_errors', 1);
-
-// ===== DÉFINITION DES CONSTANTES =====
-define('BASE_URL', 'http://localhost/pharmageo/');
-
-// ===== CONNEXION À LA BASE DE DONNÉES =====
-try {
-    $pdo = new PDO("mysql:host=localhost;dbname=gestion_soutenance;charset=utf8mb4", "root", "");
-    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-    $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
-} catch(PDOException $e) {
-    $pdo = null;
-}
-
-// ===== GESTION DES SESSIONS =====
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+$GLOBALS['PHARMAGEO_DB_OPTIONAL'] = true;
+require_once __DIR__ . '/includes/bootstrap.php';
 
 // ===== VÉRIFICATION SI L'UTILISATEUR EST CONNECTÉ =====
 $is_logged_in = isset($_SESSION['user_id']);

@@ -1,4 +1,4 @@
-        </div> <!-- Fin container -->
+        <?php if (empty($layout_content_full_width)): ?></div><?php endif; ?>
     </main>
     
     <!-- ============================================================
@@ -7,60 +7,7 @@
          liens utiles et chargement des scripts globaux.
          ============================================================ -->
     <!-- ===== FOOTER ===== -->
-    <footer class="text-white py-4 mt-5" style="background: linear-gradient(135deg, var(--primary-green), var(--night-green));">
-        <div class="container">
-            <div class="row">
-                <div class="col-md-4 mb-3">
-                    <a href="<?php echo BASE_URL; ?>index.php" style="text-decoration: none; display: inline-block;"><img class="pg-footer-logo" src="<?php echo BASE_URL; ?>assets/identite/logos/svg/pharmageo-logo-horizontal-blanc.svg" alt="PharmaGeo"></a>
-                    <p class="small opacity-75">
-                        Plateforme intelligente de géolocalisation des pharmacies et de recherche de disponibilité des médicaments.
-                    </p>
-                </div>
-                <div class="col-md-4 mb-3">
-                    <h5>Liens utiles</h5>
-                    <ul class="list-unstyled small">
-                        <li><a href="<?php echo BASE_URL; ?>" class="text-white text-decoration-none opacity-75 hover-opacity-100">
-                            <i class="fas fa-chevron-right me-1" style="font-size: 0.5rem;"></i> Accueil
-                        </a></li>
-                        <li><a href="<?php echo BASE_URL; ?>pages/patient/recherche.php" class="text-white text-decoration-none opacity-75 hover-opacity-100">
-                            <i class="fas fa-chevron-right me-1" style="font-size: 0.5rem;"></i> Rechercher
-                        </a></li>
-                        <li><a href="<?php echo BASE_URL; ?>pages/patient/carte.php" class="text-white text-decoration-none opacity-75 hover-opacity-100">
-                            <i class="fas fa-chevron-right me-1" style="font-size: 0.5rem;"></i> Carte interactive
-                        </a></li>
-                        <li><a href="#" class="text-white text-decoration-none opacity-75 hover-opacity-100">
-                            <i class="fas fa-chevron-right me-1" style="font-size: 0.5rem;"></i> À propos
-                        </a></li>
-                        <li><a href="#" class="text-white text-decoration-none opacity-75 hover-opacity-100">
-                            <i class="fas fa-chevron-right me-1" style="font-size: 0.5rem;"></i> Contact
-                        </a></li>
-                    </ul>
-                </div>
-                <div class="col-md-4 mb-3">
-                    <h5>Contact</h5>
-                    <ul class="list-unstyled small">
-                        <li><i class="fas fa-map-marker-alt me-2"></i> Porto-Novo, Bénin</li>
-                        <li><i class="fas fa-envelope me-2"></i> contact@pharmageo.bj</li>
-                        <li><i class="fas fa-phone me-2"></i> +229 XX XX XX XX</li>
-                    </ul>
-                    <div class="mt-2">
-                        <a href="#" class="text-white me-2 opacity-75 hover-opacity-100"><i class="fab fa-facebook-f"></i></a>
-                        <a href="#" class="text-white me-2 opacity-75 hover-opacity-100"><i class="fab fa-twitter"></i></a>
-                        <a href="#" class="text-white me-2 opacity-75 hover-opacity-100"><i class="fab fa-linkedin-in"></i></a>
-                        <a href="#" class="text-white opacity-75 hover-opacity-100"><i class="fab fa-youtube"></i></a>
-                    </div>
-                </div>
-            </div>
-            <hr class="border-light opacity-25">
-            <div class="text-center">
-                <p class="small opacity-75 mb-0">
-                    &copy; <?php echo date('Y'); ?> PharmaGeo - Tous droits réservés. 
-                    <span class="d-none d-md-inline">|</span> 
-                    <span class="d-block d-md-inline">Conçu avec <i class="fas fa-heart text-danger"></i> pour la santé à Porto-Novo</span>
-                </p>
-            </div>
-        </div>
-    </footer>
+    <?php include __DIR__ . '/site_footer.php'; ?>
     
     <!-- ===== SCRIPTS ===== -->
     <!-- URL de base injectée pour les requêtes JS -->

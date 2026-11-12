@@ -5,8 +5,7 @@
 // ============================================================
 
 $page_title = 'Détail de la pharmacie - PharmaGeo';
-require_once '../../includes/config.php';
-require_once '../../includes/session.php';
+require_once __DIR__ . '/../../includes/bootstrap.php';
 
 // ===== PARAMÈTRES =====
 $id_pharmacie = isset($_GET['id']) ? (int)$_GET['id'] : 0;
@@ -130,10 +129,11 @@ if (!empty($disponibles)) {
     <link rel="apple-touch-icon" sizes="180x180" href="<?php echo BASE_URL; ?>assets/identite/favicons/apple-touch-icon.png">
     <link rel="manifest" href="<?php echo BASE_URL; ?>assets/identite/favicons/site.webmanifest">
     <meta property="og:image" content="<?php echo BASE_URL; ?>assets/identite/reseaux-sociaux/og-image-1200x630.png">
+    <link rel="stylesheet" href="<?php echo BASE_URL; ?>assets/css/site-layout.css">
 </head>
 <body>
     <!-- ===== HEADER ===== -->
-    <?php include_once '../../includes/header.php'; ?>
+    <?php include_once '../../includes/site_nav.php'; ?>
 
     <div class="container py-4">
         <?php if (isset($erreur)): ?>
@@ -283,6 +283,7 @@ if (!empty($disponibles)) {
     </div>
 
     <!-- ===== FOOTER ===== -->
-    <?php include_once '../../includes/footer.php'; ?>
+    <?php include_once '../../includes/site_footer.php'; ?>
+<script src='<?php echo BASE_URL; ?>assets/js/responsive.js' defer></script>
 </body>
 </html>

@@ -4,43 +4,9 @@
 // Page d'atterrissage proposant la recherche de médicaments et
 // la présentation de la plateforme de géolocalisation.
 // ============================================================
-// ===== ACTIVATION DES ERREURS POUR LE DÉVELOPPEMENT =====
-error_reporting(E_ALL);
-ini_set('display_errors', 1);
+require_once __DIR__ . '/includes/bootstrap.php';
 
-// ===== DÉFINITION DES CONSTANTES =====
-define('BASE_URL', 'http://localhost/pharmageo/');
 
-// ===== CONNEXION À LA BASE DE DONNÉES =====
-try {
-    $pdo = new PDO("mysql:host=localhost;dbname=gestion_soutenance;charset=utf8mb4", "root", "");
-    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-    $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
-} catch(PDOException $e) {
-    die("Erreur de connexion à la base de données : " . $e->getMessage());
-}
-
-// ===== GESTION DES SESSIONS =====
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
-// ===== FONCTIONS UTILITAIRES =====
-function estConnecte() {
-    return isset($_SESSION['user_id']) && !empty($_SESSION['user_id']);
-}
-
-function aRole($role) {
-    return isset($_SESSION['role']) && $_SESSION['role'] === $role;
-}
-
-function lienDashboard() {
-    switch ($_SESSION['role'] ?? '') {
-        case 'administrateur': return 'admin/dashboard.php';
-        case 'pharmacien': return 'pharmacien/dashboard.php';
-        default: return 'pages/patient/dashboard.php';
-    }
-}
 
 // ===== RÉCUPÉRATION DES STATISTIQUES =====
 try {
@@ -1529,7 +1495,9 @@ $page_description = 'Trouvez rapidement vos médicaments dans les pharmacies de 
             .testimonial-card { padding: 24px 20px; }
         }
     </style>
-    <link rel="stylesheet" href="assets/css/responsive.css">    <!-- Palette verte PharmaGeo -->
+    <link rel="stylesheet" href="assets/css/responsive.css">
+    <script src="assets/js/responsive.js" defer></script>
+    <!-- Palette verte PharmaGeo -->
     <link rel="stylesheet" href="<?php echo BASE_URL; ?>assets/css/palette.css">
     <!-- Favicon & identité visuelle PharmaGéo -->
     <link rel="icon" href="<?php echo BASE_URL; ?>assets/identite/favicons/favicon.ico" sizes="any">
@@ -1539,67 +1507,14 @@ $page_description = 'Trouvez rapidement vos médicaments dans les pharmacies de 
     <link rel="apple-touch-icon" sizes="180x180" href="<?php echo BASE_URL; ?>assets/identite/favicons/apple-touch-icon.png">
     <link rel="manifest" href="<?php echo BASE_URL; ?>assets/identite/favicons/site.webmanifest">
     <meta property="og:image" content="<?php echo BASE_URL; ?>assets/identite/reseaux-sociaux/og-image-1200x630.png">
+    <link rel="stylesheet" href="<?php echo BASE_URL; ?>assets/css/site-layout.css">
 </head>
 <body>
 
     <a href="#main-content" class="skip-link">Aller au contenu principal</a>
     <div class="scroll-progress" id="scrollProgress"></div>
 
-    <!-- ============================================================
-    NAVIGATION
-    ============================================================ -->
-    <nav class="navbar navbar-expand-lg navbar-custom sticky-top" id="mainNav" aria-label="Navigation principale">
-        <div class="container">
-            <a class="navbar-brand navbar-brand-custom" href="<?php echo BASE_URL; ?>">
-                <img class="pg-brand-wordmark" src="<?php echo BASE_URL; ?>assets/identite/logos/svg/pharmageo-logo-horizontal.svg" alt="PharmaGeo" onerror="this.onerror=null;this.src='<?php echo BASE_URL; ?>assets/identite/icones/pharmageo-icone-vert.svg';this.style.width='48px';this.style.flexBasis='48px';">
-            </a>
-            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Ouvrir le menu de navigation">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav ms-auto align-items-lg-center gap-1">
-                    <li class="nav-item">
-                        <a class="nav-link nav-link-custom active" href="<?php echo BASE_URL; ?>" aria-current="page">
-                            <i class="fas fa-home me-1"></i>Accueil
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link nav-link-custom" href="<?php echo BASE_URL; ?>pages/patient/recherche.php">
-                            <i class="fas fa-search me-1"></i>Rechercher
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link nav-link-custom" href="<?php echo BASE_URL; ?>pages/patient/carte.php">
-                            <i class="fas fa-map-marker-alt me-1"></i>Carte
-                        </a>
-                    </li>
-                    <?php if (estConnecte()): ?>
-                        <li class="nav-item">
-                            <a class="nav-link nav-link-custom" href="<?php echo BASE_URL . lienDashboard(); ?>">
-                                <i class="fas fa-user me-1"></i>Dashboard
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link btn-nav-connect" href="<?php echo BASE_URL; ?>deconnexion.php">
-                                <i class="fas fa-sign-out-alt me-1"></i>Déconnexion
-                            </a>
-                        </li>
-                    <?php else: ?>
-                        <li class="nav-item">
-                            <a class="nav-link btn-nav-connect" href="<?php echo BASE_URL; ?>connexion.php">
-                                <i class="fas fa-sign-in-alt me-1"></i>Connexion
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link btn-nav-register" href="<?php echo BASE_URL; ?>inscription.php">
-                                <i class="fas fa-user-plus me-1"></i>Inscription
-                            </a>
-                        </li>
-                    <?php endif; ?>
-                </ul>
-            </div>
-        </div>
-    </nav>
+    <?php include_once __DIR__ . '/includes/site_nav.php'; ?>
 
     <!-- ============================================================
     HERO SECTION AVEC SLIDER
@@ -1954,60 +1869,7 @@ $page_description = 'Trouvez rapidement vos médicaments dans les pharmacies de 
     <!-- ============================================================
     FOOTER
     ============================================================ -->
-    <footer class="footer-custom">
-        <div class="container">
-            <div class="row g-4">
-                <div class="col-lg-4">
-                    <a href="<?php echo BASE_URL; ?>index.php" class="footer-brand" style="text-decoration: none;"><img class="pg-footer-logo" src="<?php echo BASE_URL; ?>assets/identite/logos/svg/pharmageo-logo-horizontal-blanc.svg" alt="PharmaGeo"></a>
-                    <p class="footer-description mt-3">
-                        Plateforme intelligente de géolocalisation des pharmacies et de recherche de disponibilité des médicaments à Porto-Novo.
-                    </p>
-                    <div class="social-links mt-3">
-                        <a href="#" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
-                        <a href="#" aria-label="Twitter"><i class="fab fa-twitter"></i></a>
-                        <a href="#" aria-label="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
-                        <a href="#" aria-label="YouTube"><i class="fab fa-youtube"></i></a>
-                        <a href="#" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
-                    </div>
-                </div>
-                <div class="col-lg-2 col-md-4">
-                    <h6 class="footer-title">Navigation</h6>
-                    <ul class="footer-links">
-                        <li><a href="<?php echo BASE_URL; ?>"><i class="fas fa-chevron-right" style="font-size: 0.5rem;"></i> Accueil</a></li>
-                        <li><a href="<?php echo BASE_URL; ?>pages/patient/recherche.php"><i class="fas fa-chevron-right" style="font-size: 0.5rem;"></i> Rechercher</a></li>
-                        <li><a href="<?php echo BASE_URL; ?>pages/patient/carte.php"><i class="fas fa-chevron-right" style="font-size: 0.5rem;"></i> Carte</a></li>
-                        <li><a href="<?php echo BASE_URL; ?>apropos.php"><i class="fas fa-chevron-right" style="font-size: 0.5rem;"></i> À propos</a></li>
-                    </ul>
-                </div>
-                <div class="col-lg-2 col-md-4">
-                    <h6 class="footer-title">Professionnels</h6>
-                    <ul class="footer-links">
-                        <li><a href="<?php echo BASE_URL; ?>inscription.php?role=pharmacien"><i class="fas fa-chevron-right" style="font-size: 0.5rem;"></i> Devenir partenaire</a></li>
-                        <li><a href="<?php echo BASE_URL; ?>guide-pharmacien.php"><i class="fas fa-chevron-right" style="font-size: 0.5rem;"></i> Guide pharmacien</a></li>
-                        <li><a href="<?php echo BASE_URL; ?>conditions.php"><i class="fas fa-chevron-right" style="font-size: 0.5rem;"></i> Conditions</a></li>
-                    </ul>
-                    
-                </div>
-                <div class="col-lg-2 col-md-4">
-                    <h6 class="footer-title">Contact</h6>
-                    <ul class="footer-links">
-                        <li><a href="mailto:contact@pharmageo.bj"><i class="fas fa-envelope me-2"></i> contact@pharmageo.bj</a></li>
-                        <li><a href="tel:+229XXXXXXXX"><i class="fas fa-phone me-2"></i> +229 XX XX XX XX</a></li>
-                        <li><a href="#"><i class="fas fa-map-marker-alt me-2"></i> Porto-Novo, Bénin</a></li>
-                    </ul>
-                </div>
-            </div>
-            <div class="footer-bottom text-center">
-                <p class="mb-0">
-                    &copy; <?php echo date('Y'); ?> PharmaGeo. Tous droits réservés. 
-                    Conçu avec <i class="fas fa-heart" style="color: #DC2626;"></i> pour la santé à Porto-Novo.
-                    <span class="d-block d-md-inline mt-1 mt-md-0">
-                        <i class="fas fa-code"></i> Version 2.0
-                    </span>
-                </p>
-            </div>
-        </div>
-    </footer>
+    <?php include_once __DIR__ . '/includes/site_footer.php'; ?>
 
     <!-- ============================================================
     BOUTON RETOUR EN HAUT

@@ -15,10 +15,6 @@
 
 require_once __DIR__ . '/../includes/reinitialiser.php';
 
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
 $role = $_SESSION['role'] ?? '';
 if (!in_array($role, ['administrateur', 'pharmacien'], true)) {
     http_response_code(403);

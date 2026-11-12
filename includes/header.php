@@ -76,6 +76,7 @@ if (estConnecte()) {
     
     <!-- Palette verte PharmaGeo : harmonise les composants Bootstrap -->
     <link rel="stylesheet" href="<?php echo BASE_URL; ?>assets/css/palette.css">
+    <link rel="stylesheet" href="<?php echo BASE_URL; ?>assets/css/site-layout.css">
     
     <?php if (isset($extra_css)): ?>
         <?php echo $extra_css; ?>
@@ -83,144 +84,10 @@ if (estConnecte()) {
 </head>
 <body>
     <!-- ===== NAVIGATION PRINCIPALE ===== -->
-    <nav class="navbar navbar-expand-lg navbar-dark sticky-top" style="background: linear-gradient(135deg, var(--primary-green), var(--night-green)); box-shadow: 0 4px 20px rgba(0,0,0,0.2);">
-        <div class="container">
-            <!-- Logo / Marque -->
-            <a class="navbar-brand fw-bold d-flex align-items-center" href="<?php echo BASE_URL; ?>">
-                <img class="pg-brand-wordmark" src="<?php echo BASE_URL; ?>assets/identite/logos/svg/pharmageo-logo-horizontal-blanc.svg" alt="PharmaGeo">
-            </a>
-            
-            <!-- Bouton Toggle pour mobile -->
-            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" 
-                    aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            
-            <!-- Navigation -->
-            <div class="collapse navbar-collapse" id="navbarNav">
-                <!-- Menu principal -->
-                <ul class="navbar-nav me-auto">
-                    <li class="nav-item">
-                        <a class="nav-link <?php echo basename($_SERVER['PHP_SELF']) == 'index.php' ? 'active' : ''; ?>" 
-                           href="<?php echo BASE_URL; ?>">
-                            <i class="fas fa-home"></i> Accueil
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link <?php echo strpos($_SERVER['PHP_SELF'], 'recherche.php') !== false ? 'active' : ''; ?>" 
-                           href="<?php echo BASE_URL; ?>pages/patient/recherche.php">
-                            <i class="fas fa-search"></i> Rechercher
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link <?php echo strpos($_SERVER['PHP_SELF'], 'carte.php') !== false ? 'active' : ''; ?>" 
-                           href="<?php echo BASE_URL; ?>pages/patient/carte.php">
-                            <i class="fas fa-map-marker-alt"></i> Carte
-                        </a>
-                    </li>
-                    <?php if (estConnecte() && aRole('pharmacien')): ?>
-                        <li class="nav-item">
-                            <a class="nav-link <?php echo strpos($_SERVER['PHP_SELF'], 'pharmacien') !== false ? 'active' : ''; ?>" 
-                               href="<?php echo BASE_URL; ?>pharmacien/dashboard.php">
-                                <i class="fas fa-store"></i> Mon officine
-                            </a>
-                        </li>
-                    <?php endif; ?>
-                    <?php if (estConnecte() && aRole('administrateur')): ?>
-                        <li class="nav-item">
-                            <a class="nav-link <?php echo strpos($_SERVER['PHP_SELF'], 'admin') !== false ? 'active' : ''; ?>" 
-                               href="<?php echo BASE_URL; ?>admin/dashboard.php">
-                                <i class="fas fa-crown"></i> Administration
-                            </a>
-                        </li>
-                    <?php endif; ?>
-                </ul>
-                
-                <!-- Menu utilisateur -->
-                <ul class="navbar-nav">
-                    <?php if (estConnecte()): ?>
-                        <!-- Notifications : ouvre le menu au clic, et mène
-                             directement à la page des notifications. -->
-                        <li class="nav-item dropdown">
-                            <a class="nav-link position-relative" href="<?php echo BASE_URL . lienNotifications(); ?>"
-                               id="notificationsDropdown" role="button"
-                               data-navbar-dropdown aria-expanded="false" title="Mes notifications">
-                                <i class="fas fa-bell"></i>
-                                <?php if ($notifications_non_lues > 0): ?>
-                                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger notification-badge"
-                                          style="font-size: 0.6rem;" data-unread="<?php echo $notifications_non_lues; ?>">
-                                        <?php echo $notifications_non_lues; ?>
-                                    </span>
-                                <?php endif; ?>
-                            </a>
-                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="notificationsDropdown" style="min-width: 300px;">
-                                <li><h6 class="dropdown-header"><i class="fas fa-bell me-2"></i>Notifications</h6></li>
-                                <li><hr class="dropdown-divider"></li>
-                                <?php if ($notifications_non_lues > 0): ?>
-                                    <li><a class="dropdown-item text-primary" href="<?php echo BASE_URL . lienNotifications(); ?>">
-                                        <i class="fas fa-circle text-primary" style="font-size: 0.5rem;"></i>
-                                        <?php echo $notifications_non_lues; ?> notification(s) non lue(s)
-                                    </a></li>
-                                <?php else: ?>
-                                    <li><a class="dropdown-item text-muted" href="<?php echo BASE_URL . lienNotifications(); ?>">
-                                        <i class="fas fa-check-circle text-success"></i> Aucune notification
-                                    </a></li>
-                                <?php endif; ?>
-                                <li><hr class="dropdown-divider"></li>
-                                <li><a class="dropdown-item text-center text-muted small" href="<?php echo BASE_URL . lienNotifications(); ?>">
-                                    Voir toutes les notifications
-                                </a></li>
-                            </ul>
-                        </li>
-                        
-                        <!-- Profil utilisateur : vraie balise select. Le navigateur
-                             affiche la liste au clic, comme un select
-                             classique, et le choix ouvre la page.
-                             Sans JavaScript, le bouton "Valider" du
-                             <noscript> fait la même chose. -->
-                        <li class="nav-item">
-                            <form class="d-flex align-items-center" method="get"
-                                  action="<?php echo BASE_URL; ?>redirection.php">
-                                <i class="fas fa-user-circle me-1 navbar-select-icone" style="font-size: 1.3rem;"></i>
-                                <select name="vers" class="navbar-select" title="Menu du compte"
-                                        aria-label="Menu du compte"
-                                        onchange="this.form.submit()">
-                                    <option value="" selected disabled><?php echo htmlspecialchars($user_fullname); ?></option>
-                                    <option value="dashboard">Tableau de bord</option>
-                                    <option value="profil">Mon profil</option>
-                                    <option value="historique">Historique</option>
-                                    <?php if (aRole('pharmacien')): ?>
-                                        <option value="officine">Gérer ma pharmacie</option>
-                                    <?php endif; ?>
-                                    <?php if (aRole('administrateur')): ?>
-                                        <option value="administration">Administration</option>
-                                    <?php endif; ?>
-                                    <option value="deconnexion">Déconnexion</option>
-                                </select>
-                                <noscript>
-                                    <button type="submit" class="btn btn-sm btn-light ms-1">Valider</button>
-                                </noscript>
-                            </form>
-                        </li>
-                    <?php else: ?>
-                        <!-- Utilisateur non connecté -->
-                        <li class="nav-item">
-                            <a class="nav-link" href="<?php echo BASE_URL; ?>connexion.php">
-                                <i class="fas fa-sign-in-alt me-1"></i>Connexion
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link btn btn-light text-dark px-3 rounded-pill mx-1" 
-                               href="<?php echo BASE_URL; ?>inscription.php" 
-                               style="background: rgba(255,255,255,0.9);">
-                                <i class="fas fa-user-plus me-1"></i>S'inscrire
-                            </a>
-                        </li>
-                    <?php endif; ?>
-                </ul>
-            </div>
-        </div>
-    </nav>
+    <?php
+    $layout_public_header = false;
+    include __DIR__ . '/site_nav.php';
+    ?>
 
     <!-- Menus de la barre de navigation. Bootstrap 5 les gère ; ce script
          prend le relais si la bibliothèque JavaScript n'est pas chargée. -->
@@ -228,7 +95,7 @@ if (estConnecte()) {
     
     <!-- ===== CONTENU PRINCIPAL ===== -->
     <main class="py-4">
-        <div class="container">
+        <?php if (empty($layout_content_full_width)): ?><div class="container"><?php endif; ?>
             <?php
             // Afficher les messages flash s'il y en a
             if (isset($_SESSION['flash_message'])) {

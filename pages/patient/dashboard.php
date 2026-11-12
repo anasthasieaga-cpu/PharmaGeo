@@ -9,8 +9,7 @@
 // réellement (voir includes/geo.php).
 $geo_reload = true;
 
-require_once '../../includes/config.php';
-require_once '../../includes/session.php';
+require_once __DIR__ . '/../../includes/bootstrap.php';
 require_once '../../includes/geo.php';
 
 $position = getPositionUtilisateur($pdo);

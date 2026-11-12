@@ -5,8 +5,7 @@
 // unique) puis permet de définir un nouveau mot de passe.
 // ============================================================
 $page_title = 'Réinitialiser le mot de passe - PharmaGeo';
-require_once 'includes/config.php';
-require_once 'includes/session.php';
+require_once __DIR__ . '/includes/bootstrap.php';
 
 // ===== VARIABLES =====
 $error = '';

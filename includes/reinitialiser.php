@@ -16,9 +16,7 @@
 // saisie du mot de sécurité (REINIT_CODE_CONFIRMATION).
 // ============================================================
 
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+require_once __DIR__ . '/bootstrap.php';
 
 if (!defined('REINIT_CODE_CONFIRMATION')) {
     define('REINIT_CODE_CONFIRMATION', 'RESET');
@@ -38,8 +36,7 @@ function reinitialiser_base_url() {
 
 // Vide les tables ciblées selon le niveau demandé
 function reinitialiser_executer($niveau) {
-    $pdo = new PDO("mysql:host=localhost;dbname=gestion_soutenance;charset=utf8mb4", "root", "");
-    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    global $pdo;
 
     $tables = [
         'reservation',

@@ -88,7 +88,17 @@ try {
         ]
     );
 } catch (PDOException $e) {
-    die("Erreur de connexion à la base de données : " . $e->getMessage());
+    $pdo = null;
+    if (!empty($GLOBALS['PHARMAGEO_DB_OPTIONAL'])) {
+        // Certaines pages, comme la déconnexion, peuvent fonctionner sans journalisation.
+    } elseif (strpos($_SERVER['REQUEST_URI'] ?? '', '/api/') !== false) {
+        http_response_code(500);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['error' => 'Erreur de connexion à la base de données.']);
+        exit;
+    } else {
+        die("Erreur de connexion à la base de données : " . $e->getMessage());
+    }
 }
 
 // ===== FONCTIONS UTILITAIRES =====

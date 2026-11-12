@@ -8,17 +8,12 @@
 // possible de lire le compteur de quelqu'un d'autre.
 // ============================================================
 
-error_reporting(E_ALL);
-ini_set('display_errors', 1);
-
-define('BASE_URL', 'http://localhost/pharmageo/');
+require_once __DIR__ . '/../includes/bootstrap.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
 // ===== SESSION DE LA PERSONNE CONNECTÉE =====
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+
 
 if (empty($_SESSION['user_id'])) {
     http_response_code(401);
@@ -26,15 +21,7 @@ if (empty($_SESSION['user_id'])) {
     exit;
 }
 
-try {
-    $pdo = new PDO("mysql:host=localhost;dbname=gestion_soutenance;charset=utf8mb4", "root", "");
-    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-    $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
-} catch (PDOException $e) {
-    http_response_code(500);
-    echo json_encode(['error' => 'Erreur de connexion à la base de données.', 'unread' => 0]);
-    exit;
-}
+
 
 $stmt = $pdo->prepare("SELECT COUNT(*) AS total FROM notification WHERE Id_utilisateur = ? AND Lu = 0");
 $stmt->execute([(int)$_SESSION['user_id']]);

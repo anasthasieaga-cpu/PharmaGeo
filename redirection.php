@@ -7,8 +7,7 @@
 // choix correspond à une page autorisée, vérifiée selon le rôle.
 // ============================================================
 
-require_once 'includes/config.php';
-require_once 'includes/session.php';
+require_once __DIR__ . '/includes/bootstrap.php';
 
 // Chaque entrée est une destination interne au projet. Rien d'autre
 // n'est accepté, donc impossible de détourner la redirection.
