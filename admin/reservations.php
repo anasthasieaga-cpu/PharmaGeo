@@ -5,6 +5,7 @@
 // statut, suppression, filtres, recherche et statistiques.
 // ============================================================
 require_once __DIR__ . '/../includes/bootstrap.php';
+require_once __DIR__ . '/../includes/pagination.php';
 
 // ===== VÉRIFICATION ADMIN =====
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'administrateur') {

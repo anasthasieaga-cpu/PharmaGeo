@@ -6,6 +6,7 @@
 // ============================================================
 
 require_once __DIR__ . '/../includes/bootstrap.php';
+require_once __DIR__ . '/../includes/pagination.php';
 
 // ===== MESSAGE FLASH (PRG) : stoque le message puis redirige vers une URL propre ====
 function redirectWithMessage(string $message, string $type = 'success'): void {

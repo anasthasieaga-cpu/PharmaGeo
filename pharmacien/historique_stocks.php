@@ -6,6 +6,7 @@
 // ============================================================
 
 require_once __DIR__ . '/../includes/bootstrap.php';
+require_once __DIR__ . '/../includes/pagination.php';
 
 // ===== VÉRIFICATION PHARMACIEN =====
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'pharmacien') {
