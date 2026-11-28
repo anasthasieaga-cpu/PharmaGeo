@@ -9,7 +9,8 @@
 (function () {
     'use strict';
 
-    var MOBILE_BREAKPOINT = '(max-width: 991px)';
+    var MOBILE_BREAKPOINT = '(max-width: 991.98px)';
+    var COLLAPSED_NAV_BREAKPOINT = '(max-width: 767.98px)';
 
     // Exécute fn dès que le DOM est prêt
     function ready(fn) {
@@ -137,7 +138,7 @@
             });
             nav.addEventListener('click', function (event) {
                 var link = event.target.closest('a');
-                if (!link || !window.matchMedia(MOBILE_BREAKPOINT).matches) return;
+                if (!link || !window.matchMedia(COLLAPSED_NAV_BREAKPOINT).matches) return;
                 if (window.bootstrap && window.bootstrap.Collapse) {
                     window.bootstrap.Collapse.getOrCreateInstance(nav).hide();
                 } else {

@@ -772,6 +772,11 @@ $page_title = 'Statistiques - PharmaGeo';
                     Analysez les performances de votre pharmacie
                 </p>
             </div>
+            <div class="page-actions">
+                <a href="<?php echo BASE_URL; ?>index.php" class="btn-action btn-outline-custom">
+                    <i class="fas fa-house"></i> Retour à l'accueil
+                </a>
+            </div>
         </div>
 
         <!-- ===== STATS CARDS ===== -->

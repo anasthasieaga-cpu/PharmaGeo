@@ -59,6 +59,13 @@
                         </li>
                     <?php endif; ?>
                 </ul><?php endif; ?>
+
+                <?php if (estConnecte() && aRole('pharmacien')): ?>
+                    <a class="btn btn-light text-success fw-semibold rounded-pill px-3 ms-lg-2 my-2 my-lg-0"
+                       href="<?php echo BASE_URL; ?>index.php">
+                        <i class="fas fa-house me-2"></i>Retour à l’accueil
+                    </a>
+                <?php endif; ?>
                 
                 <!-- Menu utilisateur -->
                 <ul class="navbar-nav">

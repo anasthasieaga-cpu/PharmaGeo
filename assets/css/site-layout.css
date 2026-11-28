@@ -30,7 +30,7 @@
 .footer-social-links a:hover { opacity:1; }
 .footer-custom .footer-links i.fa-chevron-right { margin-right:7px; font-size:.55rem; }
 .footer-custom .footer-bottom { margin-top:32px; padding-top:18px; border-top:1px solid rgba(255,255,255,.22); }
-@media(max-width:991.98px) {
+@media(max-width:767.98px) {
     .navbar-custom > .container { display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px; }
     .navbar-custom .navbar-collapse { flex-basis:100%; }
     .navbar-custom .navbar-collapse .navbar-nav { align-items:stretch; }

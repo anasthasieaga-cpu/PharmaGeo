@@ -881,6 +881,9 @@ $page_title = 'Historique des stocks - PharmaGeo';
                 </p>
             </div>
             <div class="page-actions">
+                <a href="<?php echo BASE_URL; ?>index.php" class="btn-action btn-outline-custom">
+                    <i class="fas fa-house"></i> Retour à l'accueil
+                </a>
                 <a href="<?php echo BASE_URL; ?>pharmacien/stocks.php" class="btn-action btn-outline-custom">
                     <i class="fas fa-arrow-left"></i> Retour aux stocks
                 </a>

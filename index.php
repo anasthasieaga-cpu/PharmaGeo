@@ -1495,7 +1495,7 @@ $page_description = 'Trouvez rapidement vos médicaments dans les pharmacies de 
             .testimonial-card { padding: 24px 20px; }
         }
     </style>
-    <link rel="stylesheet" href="assets/css/responsive.css">
+    <link rel="stylesheet" href="assets/css/responsive.css?v=<?php echo filemtime(__DIR__ . '/assets/css/responsive.css'); ?>">
     <script src="assets/js/responsive.js" defer></script>
     <!-- Palette verte PharmaGeo -->
     <link rel="stylesheet" href="<?php echo BASE_URL; ?>assets/css/palette.css">
@@ -1507,7 +1507,7 @@ $page_description = 'Trouvez rapidement vos médicaments dans les pharmacies de 
     <link rel="apple-touch-icon" sizes="180x180" href="<?php echo BASE_URL; ?>assets/identite/favicons/apple-touch-icon.png">
     <link rel="manifest" href="<?php echo BASE_URL; ?>assets/identite/favicons/site.webmanifest">
     <meta property="og:image" content="<?php echo BASE_URL; ?>assets/identite/reseaux-sociaux/og-image-1200x630.png">
-    <link rel="stylesheet" href="<?php echo BASE_URL; ?>assets/css/site-layout.css">
+    <link rel="stylesheet" href="<?php echo BASE_URL; ?>assets/css/site-layout.css?v=<?php echo filemtime(__DIR__ . '/assets/css/site-layout.css'); ?>">
 </head>
 <body>
 

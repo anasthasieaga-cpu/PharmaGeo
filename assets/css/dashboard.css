@@ -1893,8 +1893,19 @@ body.pgd-body ::-webkit-scrollbar-thumb:hover {
    12. RESPONSIVE
    ============================================================ */
 
-/* Tablette paysage : sidebar en tiroir */
+/* Réduction des grilles sur les écrans intermédiaires */
 @media (max-width: 1199.98px) {
+    .pgd-grid-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .pgd-grid-3 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Le menu latéral devient un tiroir uniquement sur tablette étroite/mobile. */
+@media (max-width: 991.98px) {
     .pgd-main,
     .main-content {
         margin-left: 0;
@@ -1918,14 +1929,6 @@ body.pgd-body ::-webkit-scrollbar-thumb:hover {
     .pgd-burger,
     .toggle-sidebar {
         display: inline-flex;
-    }
-
-    .pgd-grid-4 {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .pgd-grid-3 {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 

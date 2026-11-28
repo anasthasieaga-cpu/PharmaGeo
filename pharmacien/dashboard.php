@@ -206,7 +206,9 @@ if ($commune === '') {
 }
 $sousTitre = trim(($user['Pharmacie_Nom'] ?? '') . ' ' . ($quartier !== '' ? '(' . $quartier . ')' : '') . ' - ' . $commune);
 
-$actions = '<a href="' . $base . 'pharmacien/medicaments.php" class="pgd-btn pgd-btn--primary">'
+$actions = '<a href="' . $base . 'index.php" class="pgd-btn pgd-btn--outline">'
+    . '<i class="fas fa-house"></i> Retour à l\'accueil</a>'
+    . '<a href="' . $base . 'pharmacien/medicaments.php" class="pgd-btn pgd-btn--primary">'
     . '<i class="fas fa-plus"></i> Ajouter un médicament</a>'
     . '<a href="' . $base . 'pharmacien/reservations.php" class="pgd-btn pgd-btn--outline">'
     . '<i class="fas fa-calendar-check"></i> Voir les réservations'

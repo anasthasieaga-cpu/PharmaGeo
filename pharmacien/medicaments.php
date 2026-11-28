@@ -1385,6 +1385,9 @@ $page_title = 'Mes médicaments - PharmaGeo';
                 </p>
             </div>
             <div class="page-actions">
+                <a href="<?php echo BASE_URL; ?>index.php" class="btn-action btn-outline-custom">
+                    <i class="fas fa-house"></i> Retour à l'accueil
+                </a>
                 <button class="btn-action btn-primary-custom" data-bs-toggle="modal" data-bs-target="#addModal">
                     <i class="fas fa-plus"></i> Ajouter un médicament
                 </button>

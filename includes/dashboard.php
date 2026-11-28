@@ -457,7 +457,10 @@ function pgd_sidebar(array $o = [])
     }
 
     echo '<aside class="pgd-sidebar" id="sidebar" aria-label="Navigation principale">';
-    echo '<a href="' . pgd_e(pgd_url(pgd_role() === 'patient' ? 'pages/patient/dashboard.php' : ($role === 'administrateur' ? 'admin/dashboard.php' : 'pharmacien/dashboard.php'))) . '" class="pgd-brand">';
+    $brandDestination = $role === 'pharmacien'
+        ? 'index.php'
+        : ($role === 'administrateur' ? 'admin/dashboard.php' : 'pages/patient/dashboard.php');
+    echo '<a href="' . pgd_e(pgd_url($brandDestination)) . '" class="pgd-brand">';
     echo '<span class="pgd-brand__icon"><img class="pg-brand-logo" src="' . pgd_e(pgd_url('assets/identite/icones/pharmageo-icone-blanc.svg')) . '" alt=""></span>';
     echo '<span class="pgd-brand__text"><h4>PharmaGeo</h4><small>' . pgd_e(pgd_libelle_role($role)) . '</small></span>';
     echo '</a>';

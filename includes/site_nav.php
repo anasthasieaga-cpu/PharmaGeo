@@ -4,7 +4,7 @@
 $layout_public_header = $layout_public_header ?? true;
 ?>
 <?php if (!$layout_public_header): include __DIR__ . '/app_nav.php'; else: ?>
-<nav class="navbar navbar-expand-lg navbar-custom sticky-top" id="mainNav" aria-label="Navigation principale">
+<nav class="navbar navbar-expand-md navbar-custom sticky-top" id="mainNav" aria-label="Navigation principale">
     <div class="container">
         <a class="navbar-brand navbar-brand-custom" href="<?php echo BASE_URL; ?>">
             <img class="pg-brand-wordmark" src="<?php echo BASE_URL; ?>assets/identite/logos/svg/pharmageo-logo-horizontal.svg" alt="PharmaGeo">

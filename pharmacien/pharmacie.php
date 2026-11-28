@@ -833,6 +833,11 @@ $page_title = 'Ma pharmacie - PharmaGeo';
                     Gérez les informations de votre officine
                 </p>
             </div>
+            <div class="page-actions">
+                <a href="<?php echo BASE_URL; ?>index.php" class="btn-action btn-outline-custom">
+                    <i class="fas fa-house"></i> Retour à l'accueil
+                </a>
+            </div>
         </div>
 
         <!-- ===== MESSAGES ===== -->

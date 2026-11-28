@@ -74,20 +74,45 @@ input, select, textarea, button { font-family: inherit; }
 .navbar-collapse.show { padding:10px 0 14px; }
 .navbar .navbar-nav { min-width:0; }
 .navbar .nav-link { overflow-wrap:anywhere; }
+@media (min-width: 992px) {
+    .navbar-expand-lg .navbar-toggler { display:none !important; }
+    .navbar-expand-lg .navbar-collapse { display:flex !important; flex-basis:auto; }
+}
+@media (min-width: 768px) {
+    .navbar-expand-md .navbar-toggler { display:none !important; }
+    .navbar-expand-md .navbar-collapse { display:flex !important; flex-basis:auto; }
+}
 @media (max-width:991.98px) {
     .navbar-expand-lg .navbar-collapse { display:none !important; }
     .navbar-expand-lg .navbar-collapse.show,
     .navbar-expand-lg .navbar-collapse.collapsing { display:block !important; }
     .navbar-expand-lg .navbar-toggler { display:inline-flex !important; visibility:visible !important; position:relative; z-index:2; flex:0 0 48px; }
-    .navbar-custom > .container { display:flex !important; flex-wrap:nowrap !important; justify-content:space-between; gap:12px; }
-    .navbar-custom .navbar-brand { flex:1 1 auto; min-width:0; margin-right:0; }
-    .navbar-custom .navbar-brand .pg-brand-wordmark { width:auto !important; height:42px !important; max-width:min(58vw,220px) !important; flex:0 1 auto !important; object-fit:contain; }
-    .navbar > .container { flex-wrap:wrap; }
-    .navbar-collapse { flex-basis:100%; }
-    .navbar-collapse .navbar-nav, .navbar-collapse .nav-item { width:100%; }
-    .navbar-collapse .navbar-nav { align-items:stretch; }
-    .navbar-collapse .nav-item > .nav-link { min-height:44px; display:flex; align-items:center; gap:.5rem; }
-    .navbar-collapse .nav-item form { padding:.55rem .75rem; }
+    .navbar-expand-lg.navbar-custom > .container { display:flex !important; flex-wrap:nowrap !important; justify-content:space-between; gap:12px; }
+    .navbar-expand-lg.navbar-custom .navbar-brand { flex:1 1 auto; min-width:0; margin-right:0; }
+    .navbar-expand-lg.navbar-custom .navbar-brand .pg-brand-wordmark { width:auto !important; height:42px !important; max-width:min(58vw,220px) !important; flex:0 1 auto !important; object-fit:contain; }
+    .navbar-expand-lg > .container { flex-wrap:wrap; }
+    .navbar-expand-lg .navbar-collapse { flex-basis:100%; }
+    .navbar-expand-lg .navbar-collapse .navbar-nav,
+    .navbar-expand-lg .navbar-collapse .nav-item { width:100%; }
+    .navbar-expand-lg .navbar-collapse .navbar-nav { align-items:stretch; }
+    .navbar-expand-lg .navbar-collapse .nav-item > .nav-link { min-height:44px; display:flex; align-items:center; gap:.5rem; }
+    .navbar-expand-lg .navbar-collapse .nav-item form { padding:.55rem .75rem; }
+}
+@media (max-width: 767.98px) {
+    .navbar-expand-md .navbar-collapse { display:none !important; }
+    .navbar-expand-md .navbar-collapse.show,
+    .navbar-expand-md .navbar-collapse.collapsing { display:block !important; }
+    .navbar-expand-md .navbar-toggler { display:inline-flex !important; visibility:visible !important; position:relative; z-index:2; flex:0 0 48px; }
+    .navbar-expand-md.navbar-custom > .container { display:flex !important; flex-wrap:wrap !important; justify-content:space-between; gap:12px; }
+    .navbar-expand-md.navbar-custom .navbar-brand { flex:1 1 auto; min-width:0; margin-right:0; }
+    .navbar-expand-md.navbar-custom .navbar-brand .pg-brand-wordmark { width:auto !important; height:42px !important; max-width:min(58vw,220px) !important; flex:0 1 auto !important; object-fit:contain; }
+    .navbar-expand-md > .container { flex-wrap:wrap; }
+    .navbar-expand-md .navbar-collapse { flex-basis:100%; }
+    .navbar-expand-md .navbar-collapse .navbar-nav,
+    .navbar-expand-md .navbar-collapse .nav-item { width:100%; }
+    .navbar-expand-md .navbar-collapse .navbar-nav { align-items:stretch; }
+    .navbar-expand-md .navbar-collapse .nav-item > .nav-link { min-height:44px; display:flex; align-items:center; gap:.5rem; }
+    .navbar-expand-md .navbar-collapse .nav-item form { padding:.55rem .75rem; }
 }
 @media (max-width: 575.98px) {
     .navbar-collapse .navbar-nav { row-gap: 2px; }
