@@ -18,7 +18,6 @@ $method = $_SERVER['REQUEST_METHOD'];
 if ($method === 'GET') {
     $pharmacie = isset($_GET['pharmacie']) ? (int)$_GET['pharmacie'] : 0;
     $medicament = isset($_GET['medicament']) ? (int)$_GET['medicament'] : 0;
-    $all = isset($_GET['all']) && $_GET['all'] == 1;
 
     try {
         $sql = "SELECT
@@ -41,10 +40,8 @@ if ($method === 'GET') {
             $sql .= " AND s.Id_medicament = :medicament";
             $params[':medicament'] = $medicament;
         }
-        // Hors mode "all", on n'expose que les stocks actifs des pharmacies actives
-        if (!$all) {
-            $sql .= " AND s.Statut != 'desactive' AND m.Statut = 'actif' AND p.Statut = 'active'";
-        }
+        // Une lecture publique ne doit jamais contourner les règles de disponibilité.
+        $sql .= " AND s.Statut != 'desactive' AND m.Statut = 'actif' AND p.Statut = 'active'";
 
         $sql .= " ORDER BY m.Nom_commercial ASC";
 
@@ -60,6 +57,12 @@ if ($method === 'GET') {
 
 // ===== POST : Création / mise à jour de stock (pharmacien) =====
 if ($method === 'POST') {
+
+    if (!csrf_token_valide()) {
+        http_response_code(403);
+        echo json_encode(['error' => 'Jeton de sécurité invalide.']);
+        exit;
+    }
     
     if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'pharmacien') {
         http_response_code(401);

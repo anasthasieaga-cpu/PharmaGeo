@@ -22,11 +22,31 @@
             return;
         }
 
+        // Certaines pages peuvent charger le contrôleur commun plus d'une fois.
+        if (panneau.dataset.pgdReady === '1') {
+            return;
+        }
+
+        var fermetureVoileTimer = null;
+        var finTransitionVoile = null;
+
+        function annulerFermetureVoile() {
+            if (fermetureVoileTimer !== null) {
+                window.clearTimeout(fermetureVoileTimer);
+                fermetureVoileTimer = null;
+            }
+            if (voile && finTransitionVoile) {
+                voile.removeEventListener('transitionend', finTransitionVoile);
+                finTransitionVoile = null;
+            }
+        }
+
         function estOuvert() {
             return panneau.classList.contains('is-open') || panneau.classList.contains('open');
         }
 
         function ouvrir() {
+            annulerFermetureVoile();
             panneau.classList.add('is-open', 'open');
             if (voile) {
                 voile.hidden = false;
@@ -43,12 +63,16 @@
             panneau.classList.remove('is-open', 'open');
             if (voile) {
                 voile.classList.remove('active');
-                var fin = function () { voile.hidden = true; };
-                if (voile.addEventListener) {
-                    voile.addEventListener('transitionend', fin, { once: true });
-                } else {
-                    fin();
-                }
+                annulerFermetureVoile();
+                // Le délai de secours évite qu'un transitionend absent laisse
+                // le voile au-dessus de la page (ex. réduction d'animations).
+                finTransitionVoile = function (event) {
+                    if (event && event.target !== voile) return;
+                    if (!estOuvert()) voile.hidden = true;
+                    annulerFermetureVoile();
+                };
+                voile.addEventListener('transitionend', finTransitionVoile);
+                fermetureVoileTimer = window.setTimeout(finTransitionVoile, 350);
             }
             bouton.setAttribute('aria-expanded', 'false');
             BODY.classList.remove('pgd-sidebar-open');

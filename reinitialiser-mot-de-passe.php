@@ -6,6 +6,8 @@
 // ============================================================
 $page_title = 'Réinitialiser le mot de passe - PharmaGeo';
 require_once __DIR__ . '/includes/bootstrap.php';
+header('Referrer-Policy: no-referrer');
+header('Cache-Control: no-store');
 
 // ===== VARIABLES =====
 $error = '';
@@ -14,6 +16,7 @@ $token = cleanInput($_GET['token'] ?? ($_POST['token'] ?? ''));
 
 // ===== TRAITEMENT DE LA SAISIE DU NOUVEAU MOT DE PASSE =====
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $token !== '') {
+    if (!csrf_token_valide()) { http_response_code(403); exit('Formulaire expiré. Rechargez la page puis réessayez.'); }
     $password = $_POST['password'] ?? '';
     $confirm = $_POST['confirm'] ?? '';
 
@@ -38,16 +41,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $token !== '') {
                 $token = '';
             } else {
                 $hash = password_hash($password, PASSWORD_DEFAULT);
+                $pdo->beginTransaction();
                 $pdo->prepare("UPDATE utilisateur SET Mot_de_passe = :hp WHERE Id_utilisateur = :id")
                     ->execute([':hp' => $hash, ':id' => $reset['Id_utilisateur']]);
                 // Le jeton est consommé (usage unique)
                 $pdo->prepare("UPDATE password_reset SET Utilise = 1 WHERE Token = :token")
                     ->execute([':token' => $tokenHash]);
+                $pdo->commit();
 
                 $success = 'Votre mot de passe a été réinitialisé avec succès.';
                 $token = '';
             }
         } catch (PDOException $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
             $error = 'Erreur lors de la réinitialisation. Veuillez réessayer.';
         }
     }
@@ -490,7 +496,7 @@ if ($token !== '' && $success === '' && $error === '') {
             text-decoration: none;
             transition: color 0.25s var(--ease);
         }
-        .auth-links a:hover { color: var(--primary-green-dark); text-decoration: underline; }
+        .auth-links a:hover { color: var(--primary-green-dark); }
 
         @keyframes fadeUp {
             from { opacity: 0; transform: translateY(24px); }
@@ -592,6 +598,7 @@ if ($token !== '' && $success === '' && $error === '') {
                 <?php else: ?>
                     <?php if ($token !== ''): ?>
                         <form method="POST" class="form-modern" id="resetForm" novalidate>
+                            <?php echo csrf_champ(); ?>
                             <input type="hidden" name="token" value="<?php echo htmlspecialchars($token); ?>">
 
                             <div class="mb-3">

@@ -36,16 +36,13 @@
     // Referme le tiroir mobile (sidebar, overlay et bouton)
     function closeDrawer() {
         var sidebar = document.querySelector('.sidebar-admin');
-        if (sidebar && sidebar.classList.contains('open')) {
-            sidebar.classList.remove('open');
-        }
+        if (sidebar) sidebar.classList.remove('open');
         var overlay = document.getElementById('sidebarOverlay');
-        if (overlay) {
-            overlay.classList.remove('active');
-        }
+        if (overlay) overlay.classList.remove('active');
         var fab = document.getElementById('sidebarToggleFab');
         if (fab) {
             fab.classList.remove('active');
+            fab.setAttribute('aria-expanded', 'false');
             if (fab.querySelector('.fa-times')) {
                 fab.innerHTML = '<i class="fas fa-bars" aria-hidden="true"></i>';
             }
@@ -56,6 +53,12 @@
     function ensureDrawer() {
         var sidebar = document.querySelector('.sidebar-admin');
         if (!sidebar) {
+            return;
+        }
+
+        // Le redimensionnement peut rappeler ensureDrawer plusieurs fois.
+        // Ne jamais réattacher les mêmes événements au bouton et au voile.
+        if (sidebar.dataset.pgdDrawerReady === '1') {
             return;
         }
 
@@ -82,6 +85,7 @@
             fab.id = 'sidebarToggleFab';
             fab.type = 'button';
             fab.setAttribute('aria-label', 'Ouvrir le menu de navigation');
+            fab.setAttribute('aria-expanded', 'false');
             fab.innerHTML = '<i class="fas fa-bars" aria-hidden="true"></i>';
             document.body.appendChild(fab);
         }
@@ -90,6 +94,8 @@
             sidebar.classList.toggle('open', open);
             overlay.classList.toggle('active', open);
             fab.classList.toggle('active', open);
+            fab.setAttribute('aria-expanded', open ? 'true' : 'false');
+            fab.setAttribute('aria-label', open ? 'Fermer le menu de navigation' : 'Ouvrir le menu de navigation');
             fab.innerHTML = open
                 ? '<i class="fas fa-times" aria-hidden="true"></i>'
                 : '<i class="fas fa-bars" aria-hidden="true"></i>';
@@ -115,12 +121,16 @@
                 closeDrawer();
             }
         });
+
+        sidebar.dataset.pgdDrawerReady = '1';
     }
 
     // Active le tiroir uniquement si la fenêtre est en largeur mobile
     function runForCurrentWidth() {
         if (window.matchMedia && window.matchMedia(MOBILE_BREAKPOINT).matches) {
             ensureDrawer();
+        } else {
+            closeDrawer();
         }
     }
 

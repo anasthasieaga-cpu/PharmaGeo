@@ -47,6 +47,7 @@ $pharmacie_data = [
 
 // ===== TRAITEMENT DU FORMULAIRE =====
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!csrf_token_valide()) { http_response_code(403); exit('Formulaire expiré. Rechargez la page puis réessayez.'); }
     // Nettoyer les données
     $form_data['nom'] = trim($_POST['nom'] ?? '');
     $form_data['prenom'] = trim($_POST['prenom'] ?? '');
@@ -259,11 +260,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->commit();
             
             // Connecter automatiquement l'utilisateur
+            session_regenerate_id(true);
+            unset($_SESSION['csrf_token']);
+            csrf_token();
             $_SESSION['user_id'] = $user_id;
             $_SESSION['nom'] = $form_data['nom'];
             $_SESSION['prenom'] = $form_data['prenom'];
             $_SESSION['role'] = $form_data['role'];
             $_SESSION['email'] = $form_data['email'];
+            $_SESSION['auth_password_hash'] = $hashed_password;
             $_SESSION['welcome_shown'] = false;
             
             $success_message = "Inscription réussie ! Bienvenue sur PharmaGeo.";
@@ -277,7 +282,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } catch(PDOException $e) {
             // Annuler la transaction en cas d'erreur
             $pdo->rollBack();
-            $errors[] = "Erreur lors de l'inscription : " . $e->getMessage();
+            error_log('[PharmaGeo] Échec inscription utilisateur (code ' . $e->getCode() . ').');
+            $errors[] = "Erreur lors de l'inscription. Veuillez réessayer.";
         }
     }
     
@@ -474,23 +480,20 @@ $page_title = 'Inscription - PharmaGeo';
             margin-bottom: 28px;
         }
 
-        .register-header .logo {
-            width: 56px;
-            height: 56px;
-            display: flex;
+        .register-brand-link {
+            display: inline-flex;
             align-items: center;
             justify-content: center;
-            background: linear-gradient(135deg, var(--primary-green), var(--primary-orange));
-            border-radius: 16px;
-            color: white;
-            font-size: 1.6rem;
-            box-shadow: var(--shadow-glow-green);
-            transition: var(--transition);
-            flex-shrink: 0;
+            flex: 0 1 100%;
+            text-decoration: none;
         }
 
-        .register-header .logo:hover {
-            transform: scale(1.05);
+        .register-brand-logo {
+            display: block;
+            width: auto;
+            height: 46px;
+            max-width: min(58vw, 220px);
+            object-fit: contain;
         }
 
         .register-header h1 {
@@ -814,7 +817,6 @@ $page_title = 'Inscription - PharmaGeo';
 
         .register-footer a:hover {
             color: var(--primary-orange);
-            text-decoration: underline;
         }
 
         .btn-home-return {
@@ -908,10 +910,10 @@ $page_title = 'Inscription - PharmaGeo';
                 max-height: 95vh;
             }
 
-            .register-header .logo {
-                padding: 12px 15px;
-                font-size: 1.6rem;
-             color: #fff;}
+            .register-brand-logo {
+                height: 40px;
+                max-width: min(72vw, 200px);
+            }
 
             .form-modern .input-group-custom .form-control,
             .form-modern .input-group-custom .form-select {
@@ -935,10 +937,10 @@ $page_title = 'Inscription - PharmaGeo';
 
         @media (max-width: 400px) {
             .register-card { padding: 16px 12px; }
-            .register-header .logo {
-                padding: 10px 12px;
-                font-size: 1.3rem;
-             color: #fff;}
+            .register-brand-logo {
+                height: 36px;
+                max-width: min(76vw, 180px);
+            }
         }
 
         /* ===== SPINNER ===== */
@@ -993,12 +995,9 @@ $page_title = 'Inscription - PharmaGeo';
         
         <!-- ===== HEADER ===== -->
         <div class="register-header">
-            <a href="<?php echo BASE_URL; ?>index.php" style="text-decoration: none; color: inherit;"><div class="logo animate-float">
-                <img class="pg-brand-logo pg-brand-logo--xl" src="<?php echo BASE_URL; ?>assets/identite/icones/pharmageo-icone-blanc.svg" alt="">
-            </div>
-            <h1>
-                <span class="highlight">PharmaGeo</span>
-            </h1></a>
+            <a class="register-brand-link" href="<?php echo BASE_URL; ?>index.php" aria-label="PharmaGeo, accueil">
+                <img class="register-brand-logo" src="<?php echo BASE_URL; ?>assets/identite/logos/svg/pharmageo-logo-horizontal.svg" alt="PharmaGeo">
+            </a>
             <p>Créez votre compte pour accéder à tous nos services</p>
         </div>
 
@@ -1025,6 +1024,7 @@ $page_title = 'Inscription - PharmaGeo';
 
         <!-- ===== FORMULAIRE ===== -->
         <form method="POST" class="form-modern" id="registerForm" novalidate>
+            <?php echo csrf_champ(); ?>
             
             <!-- ===== SÉLECTION DU RÔLE ===== -->
             <div class="role-selector">

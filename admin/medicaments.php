@@ -6,6 +6,7 @@
 // ============================================================
 require_once __DIR__ . '/../includes/bootstrap.php';
 require_once __DIR__ . '/../includes/pagination.php';
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !csrf_token_valide()) { http_response_code(403); exit('Jeton de sécurité invalide. Rechargez la page.'); }
 
 // ===== VÉRIFICATION ADMIN =====
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'administrateur') {
@@ -94,7 +95,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             $message_type = "success";
             
         } catch(PDOException $e) {
-            $message = "Erreur lors de l'ajout : " . $e->getMessage();
+            error_log('[PharmaGeo] Échec ajout de médicament.'); $message = "Erreur lors de l'ajout du médicament.";
             $message_type = "danger";
         }
     } else {
@@ -150,7 +151,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             $message_type = "success";
             
         } catch(PDOException $e) {
-            $message = "Erreur lors de la modification : " . $e->getMessage();
+            error_log('[PharmaGeo] Échec de modification de médicament.'); $message = "Erreur lors de la modification du médicament.";
             $message_type = "danger";
         }
     } else {
@@ -160,8 +161,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 }
 
 // ===== SUPPRESSION D'UN MÉDICAMENT =====
-if (isset($_GET['action']) && $_GET['action'] === 'supprimer' && isset($_GET['id'])) {
-    $id = (int)$_GET['id'];
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'supprimer' && isset($_POST['id'])) {
+    $id = (int)$_POST['id'];
     try {
         // Vérifier si le médicament est utilisé dans des stocks
         $check = $pdo->prepare("SELECT COUNT(*) as total FROM stock WHERE Id_medicament = :id");
@@ -186,15 +187,15 @@ if (isset($_GET['action']) && $_GET['action'] === 'supprimer' && isset($_GET['id
             $message_type = "danger";
         }
     } catch(PDOException $e) {
-        $message = "Erreur lors de la suppression : " . $e->getMessage();
+        error_log('[PharmaGeo] Échec suppression de médicament.'); $message = "Erreur lors de la suppression du médicament.";
         $message_type = "danger";
     }
 }
 
 // ===== SUSPENSION / RÉACTIVATION D'UN MÉDICAMENT =====
-if (isset($_GET['action']) && in_array($_GET['action'], ['suspendre', 'reactiver']) && isset($_GET['id'])) {
-    $id = (int)$_GET['id'];
-    $nouveau_statut = $_GET['action'] === 'suspendre' ? 'suspendu' : 'actif';
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', ['suspendre', 'reactiver'], true) && isset($_POST['id'])) {
+    $id = (int)$_POST['id'];
+    $nouveau_statut = $_POST['action'] === 'suspendre' ? 'suspendu' : 'actif';
     try {
         $stmt = $pdo->prepare("UPDATE medicament SET Statut = :statut WHERE Id_medicament = :id");
         $stmt->execute([':statut' => $nouveau_statut, ':id' => $id]);
@@ -212,7 +213,7 @@ if (isset($_GET['action']) && in_array($_GET['action'], ['suspendre', 'reactiver
         $message = $nouveau_statut === 'suspendu' ? "Médicament suspendu avec succès !" : "Médicament réactivé avec succès !";
         $message_type = "success";
     } catch(PDOException $e) {
-        $message = "Erreur lors de la modification du statut : " . $e->getMessage();
+        error_log('[PharmaGeo] Échec de changement du statut de médicament.'); $message = "Erreur lors de la modification du statut.";
         $message_type = "danger";
     }
 }
@@ -301,7 +302,7 @@ try {
     $medicaments = [];
     $stats = ['total' => 0, 'avec_stock' => 0, 'sans_stock' => 0, 'suspendus' => 0];
     $liste_noms = $liste_dci = $liste_formes = $liste_dosages = [];
-    $message = "Erreur lors du chargement des données : " . $e->getMessage();
+    error_log('[PharmaGeo] Échec de chargement catalogue de médicaments.'); $message = "Erreur lors du chargement des données.";
     $message_type = "danger";
 }
 
@@ -775,6 +776,12 @@ $page_title = 'Gestion des médicaments - Administration PharmaGeo';
             font-weight: 600;
         }
 
+        .badge-status-medicament {
+            display: inline-flex;
+            white-space: nowrap;
+            padding-inline: 10px;
+        }
+
         .badge-status.success {
             background: rgba(22,163,74,0.1);
             color: var(--primary-green);
@@ -1133,7 +1140,7 @@ $page_title = 'Gestion des médicaments - Administration PharmaGeo';
                                     </td>
                                     <td><?php echo htmlspecialchars($med['Forme'] ?? '-'); ?></td>
                                     <td>
-                                        <span class="badge-status <?php echo $med['Statut'] === 'suspendu' ? 'danger' : 'success'; ?>">
+                                        <span class="badge-status badge-status-medicament <?php echo $med['Statut'] === 'suspendu' ? 'danger' : 'success'; ?>">
                                             <?php echo $med['Statut'] === 'suspendu' ? 'Suspendu' : 'Actif'; ?>
                                         </span>
                                     </td>
@@ -1151,21 +1158,21 @@ $page_title = 'Gestion des médicaments - Administration PharmaGeo';
                                                title="Modifier le médicament">
                                                 <i class="fas fa-edit"></i>
                                             </a>
-                                            <a href="<?php echo BASE_URL; ?>admin/medicaments.php?action=supprimer&id=<?php echo $med['Id_medicament']; ?>" 
+                                            <a href="#">
                                                class="btn-action-sm btn-delete"
                                                onclick="return confirmDelete(<?php echo $med['Id_medicament']; ?>, '<?php echo addslashes($med['Nom_commercial']); ?>')"
                                                title="Supprimer le médicament">
                                                 <i class="fas fa-trash"></i>
                                             </a>
                                             <?php if ($med['Statut'] === 'suspendu'): ?>
-                                                <a href="<?php echo BASE_URL; ?>admin/medicaments.php?action=reactiver&id=<?php echo $med['Id_medicament']; ?>" 
+                                                <a href="#">
                                                    class="btn-action-sm btn-view"
                                                    onclick="return confirmReactivate(<?php echo $med['Id_medicament']; ?>, '<?php echo addslashes($med['Nom_commercial']); ?>')"
                                                    title="Réactiver le médicament (le rendre à nouveau visible des patients)">
                                                     <i class="fas fa-play"></i>
                                                 </a>
                                             <?php else: ?>
-                                                <a href="<?php echo BASE_URL; ?>admin/medicaments.php?action=suspendre&id=<?php echo $med['Id_medicament']; ?>" 
+                                                <a href="#">
                                                    class="btn-action-sm btn-suspend"
                                                    onclick="return confirmSuspend(<?php echo $med['Id_medicament']; ?>, '<?php echo addslashes($med['Nom_commercial']); ?>')"
                                                    title="Suspendre le médicament (le masquer des patients)">
@@ -1207,6 +1214,7 @@ $page_title = 'Gestion des médicaments - Administration PharmaGeo';
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <form method="POST" class="p-4">
+                    <?php echo csrf_champ(); ?>
                     <input type="hidden" name="action" value="ajouter">
                     
                     <div class="row g-3">
@@ -1315,6 +1323,7 @@ $page_title = 'Gestion des médicaments - Administration PharmaGeo';
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <form method="POST" class="p-4">
+                    <?php echo csrf_champ(); ?>
                     <input type="hidden" name="action" value="modifier">
                     <input type="hidden" name="id_medicament" value="<?php echo $med['Id_medicament']; ?>">
                     
@@ -1424,6 +1433,16 @@ $page_title = 'Gestion des médicaments - Administration PharmaGeo';
                 }
             });
 
+            const medicineCsrfToken = <?php echo json_encode(csrf_token(), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
+            async function submitMedicineAction(action, id) {
+                const response = await fetch(window.location.pathname, {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8','X-CSRF-Token':medicineCsrfToken}, body:new URLSearchParams({action:action,id:String(id)})});
+                if (!response.ok) throw new Error('La modification a échoué. Rechargez la page puis réessayez.');
+                const html = await response.text();
+                const alertNode = new DOMParser().parseFromString(html, 'text/html').querySelector('.alert');
+                await Swal.fire('Médicaments', alertNode ? alertNode.textContent.trim() : 'Action effectuée.', 'success');
+                window.location.reload();
+            }
+
             // ===== CONFIRMATION SUPPRESSION =====
             window.confirmDelete = function(id, nom) {
                 event.preventDefault();
@@ -1438,7 +1457,7 @@ $page_title = 'Gestion des médicaments - Administration PharmaGeo';
                     cancelButtonText: 'Annuler'
                 }).then((result) => {
                     if (result.isConfirmed) {
-                        window.location.href = `<?php echo BASE_URL; ?>admin/medicaments.php?action=supprimer&id=${id}`;
+                        submitMedicineAction('supprimer', id).catch(e => Swal.fire('Erreur', e.message, 'error'));
                     }
                 });
                 return false;
@@ -1458,7 +1477,7 @@ $page_title = 'Gestion des médicaments - Administration PharmaGeo';
                     cancelButtonText: 'Annuler'
                 }).then((result) => {
                     if (result.isConfirmed) {
-                        window.location.href = `<?php echo BASE_URL; ?>admin/medicaments.php?action=suspendre&id=${id}`;
+                        submitMedicineAction('suspendre', id).catch(e => Swal.fire('Erreur', e.message, 'error'));
                     }
                 });
                 return false;
@@ -1477,7 +1496,7 @@ $page_title = 'Gestion des médicaments - Administration PharmaGeo';
                     cancelButtonText: 'Annuler'
                 }).then((result) => {
                     if (result.isConfirmed) {
-                        window.location.href = `<?php echo BASE_URL; ?>admin/medicaments.php?action=reactiver&id=${id}`;
+                        submitMedicineAction('reactiver', id).catch(e => Swal.fire('Erreur', e.message, 'error'));
                     }
                 });
                 return false;

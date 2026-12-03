@@ -6,12 +6,16 @@
 // Accessible UNIQUEMENT depuis localhost / 127.0.0.1.
 // ============================================================
 $page_title = 'Test SMTP - PharmaGeo';
-require_once 'includes/config.php';
+require_once 'includes/bootstrap.php';
 require_once 'includes/mailer.php';
 
 // ===== SÉCURITÉ : accès réservé à la machine locale =====
 $ip = $_SERVER['REMOTE_ADDR'] ?? '';
-$isLocal = in_array($ip, ['127.0.0.1', '::1', 'localhost'], true);
+$requestHost = strtolower((string)(parse_url('http://' . ($_SERVER['HTTP_HOST'] ?? ''), PHP_URL_HOST) ?: ''));
+$isLocal = getenv('PHARMAGEO_ENV') === 'development'
+    && getenv('PHARMAGEO_MAIL_TEST_ENABLE') === '1'
+    && in_array($ip, ['127.0.0.1', '::1'], true)
+    && in_array($requestHost, ['localhost', '127.0.0.1', '::1'], true);
 if (!$isLocal) {
     http_response_code(403);
     $blocked = true;
@@ -33,7 +37,10 @@ $configured = !(strpos(MAIL_USERNAME, 'votre.') !== false || MAIL_USERNAME === '
 
 // ===== TRAITEMENT =====
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$blocked) {
-    if (!filter_var($recipient, FILTER_VALIDATE_EMAIL)) {
+    if (!csrf_token_valide()) {
+        http_response_code(403);
+        $error = 'Formulaire expiré. Rechargez la page puis réessayez.';
+    } elseif (!filter_var($recipient, FILTER_VALIDATE_EMAIL)) {
         $error = 'Veuillez saisir une adresse email de destinataire valide.';
     } elseif (trim($subject) === '' || trim($message) === '') {
         $error = 'Le sujet et le message doivent être renseignés.';
@@ -141,6 +148,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$blocked) {
             </dl>
 
             <form method="POST" novalidate class="mt-4">
+                <?php echo csrf_champ(); ?>
                 <div class="mb-3">
                     <label class="form-label fw-semibold" for="recipient">E-mail du destinataire (test)</label>
                     <input type="email" class="form-control" id="recipient" name="recipient"

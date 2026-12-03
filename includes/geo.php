@@ -446,6 +446,7 @@ function geoAfficherPosition($position) {
          . ($precise ? 'Actualiser' : 'Activer la localisation')
          . '</span>'
          . '</button>'
+         . '<span class="geo-position__message" role="status" aria-live="polite"></span>'
          . '</div>';
 }
 

@@ -1,5 +1,6 @@
 <?php
 // ============================================================
+require_once __DIR__ . '/session.php';
 // PharmaGeo — Mode maintenance
 // Lecture/écriture du paramètre maintenance_mode dans la table
 // `settings` et blocage de la plateforme pour tous les
@@ -17,11 +18,12 @@
  * SANS définir de constante globale (pour ne pas écraser config.php).
  */
 function maintenance_parametres_bdd() {
+    $production = strtolower(trim((string)(getenv('PHARMAGEO_ENV') ?: ''))) === 'production';
     return [
-        'hote' => defined('DB_HOST') ? DB_HOST : 'localhost',
-        'base' => defined('DB_NAME') ? DB_NAME : 'gestion_soutenance',
-        'user' => defined('DB_USER') ? DB_USER : 'root',
-        'pass' => defined('DB_PASS') ? DB_PASS : ''
+        'hote' => defined('DB_HOST') ? DB_HOST : (getenv('PHARMAGEO_DB_HOST') !== false ? getenv('PHARMAGEO_DB_HOST') : ($production ? '' : 'localhost')),
+        'base' => defined('DB_NAME') ? DB_NAME : (getenv('PHARMAGEO_DB_NAME') !== false ? getenv('PHARMAGEO_DB_NAME') : ($production ? '' : 'gestion_soutenance')),
+        'user' => defined('DB_USER') ? DB_USER : (getenv('PHARMAGEO_DB_USER') !== false ? getenv('PHARMAGEO_DB_USER') : ($production ? '' : 'root')),
+        'pass' => defined('DB_PASS') ? DB_PASS : (getenv('PHARMAGEO_DB_PASS') !== false ? getenv('PHARMAGEO_DB_PASS') : '')
     ];
 }
 
@@ -35,6 +37,7 @@ function maintenance_obtenir_pdo() {
         return $pdo;
     }
     $params = maintenance_parametres_bdd();
+    if ($params['hote'] === '' || $params['base'] === '' || $params['user'] === '') return null;
     try {
         $pdo = new PDO(
             'mysql:host=' . $params['hote'] . ';dbname=' . $params['base'] . ';charset=utf8mb4',
@@ -161,16 +164,28 @@ function maintenance_base_url() {
         $base = BASE_URL;
         return $base;
     }
+    $configured = trim((string)(getenv('PHARMAGEO_BASE_URL') ?: ''));
+    $parts = $configured !== '' ? parse_url($configured) : false;
+    if (is_array($parts) && in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true) && !empty($parts['host']) && !isset($parts['user']) && !isset($parts['pass']) && !isset($parts['query']) && !isset($parts['fragment'])) {
+        $base = strtolower($parts['scheme']) . '://' . $parts['host'] . (isset($parts['port']) ? ':' . $parts['port'] : '') . rtrim(($parts['path'] ?? '/') ?: '/', '/') . '/';
+        return $base;
+    }
+    $localHost = strtolower((string)(parse_url('http://' . ($_SERVER['HTTP_HOST'] ?? ''), PHP_URL_HOST) ?: ''));
+    $isLocal = in_array($localHost, ['localhost', '127.0.0.1', '::1'], true) && in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true);
     $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-    $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+    if (getenv('PHARMAGEO_TRUST_PROXY_HTTPS') === '1') {
+        $forwardedProto = strtolower(trim(explode(',', (string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''))[0]));
+        if ($forwardedProto === 'https') $scheme = 'https';
+    }
+    $host = $isLocal ? ($_SERVER['HTTP_HOST'] ?? 'localhost') : '';
     $racine = str_replace('\\', '/', dirname(__DIR__));
     $docroot = str_replace('\\', '/', rtrim($_SERVER['DOCUMENT_ROOT'] ?? '', '/\\'));
     if ($docroot !== '' && stripos($racine, $docroot) === 0) {
         $prefixe = rtrim(substr($racine, strlen($docroot)), '/');
-        $base = $scheme . '://' . $host . $prefixe . '/';
+        $base = ($host !== '' ? $scheme . '://' . $host : '') . $prefixe . '/';
     } else {
         // Repli : le projet n'est pas sous la racine web (alias Apache).
-        $base = $scheme . '://' . $host . '/';
+        $base = $host !== '' ? $scheme . '://' . $host . '/' : '/';
     }
     return $base;
 }
@@ -217,9 +232,9 @@ function maintenance_afficher_page() {
             display: flex;
             align-items: center;
             justify-content: center;
-            background: linear-gradient(135deg, rgba(22,163,74,0.93), rgba(212,136,15,0.90));
-            padding: 20px;
-            overflow: hidden;
+            background: #F4F9F6;
+            padding: 26px;
+            overflow-x: hidden;
             position: relative;
         }
         body::after {
@@ -227,56 +242,58 @@ function maintenance_afficher_page() {
             position: fixed;
             inset: 0;
             background:
-                radial-gradient(circle at 20% 50%, rgba(255,255,255,0.08) 0%, transparent 50%),
-                radial-gradient(circle at 80% 20%, rgba(255,255,255,0.06) 0%, transparent 50%);
+                radial-gradient(circle at 12% 14%, rgba(22,163,74,0.08) 0%, transparent 28%),
+                radial-gradient(circle at 88% 86%, rgba(22,83,52,0.07) 0%, transparent 30%);
             z-index: 0;
             pointer-events: none;
         }
         .card-maintenance {
             position: relative;
             z-index: 1;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            align-items: stretch;
             background: rgba(255,255,255,0.96);
             backdrop-filter: blur(18px);
             -webkit-backdrop-filter: blur(18px);
-            border-radius: 28px;
-            box-shadow: 0 40px 90px rgba(0,0,0,0.25);
-            border: 1px solid rgba(255,255,255,0.3);
-            max-width: 520px;
+            border-radius: 30px;
+            box-shadow: 0 30px 90px rgba(15,46,25,.13);
+            border: 1px solid rgba(22,163,74,.10);
+            max-width: 1000px;
             width: 100%;
-            padding: 48px 40px;
-            text-align: center;
+            padding: 14px;
             animation: fadeUp 0.7s ease-out;
         }
         @keyframes fadeUp {
             from { opacity: 0; transform: translateY(40px) scale(0.97); }
             to { opacity: 1; transform: translateY(0) scale(1); }
         }
-        .icon-maintenance {
-            width: 96px;
-            height: 96px;
-            margin: 0 auto 22px;
-            border-radius: 50%;
-            background: rgba(212,136,15,0.10);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 2.6rem;
-            color: #B91C1C;
-            box-shadow: 0 10px 34px rgba(212,136,15,0.18);
-            animation: float 3.2s ease-in-out infinite;
-        }
-        @keyframes float {
-            0%, 100% { transform: translateY(0); }
-            50% { transform: translateY(-10px); }
-        }
+        .maintenance-visual { position:relative; display:flex; align-items:center; justify-content:center; min-height:430px; overflow:hidden; border-radius:22px; background:linear-gradient(145deg,#EAF8EE 0%,#F7FCF8 62%,#E2F4E8 100%); }
+        .maintenance-visual::before,.maintenance-visual::after { content:""; position:absolute; inset:0; border-radius:inherit; }
+        .maintenance-visual::before { z-index:1; background:linear-gradient(135deg,rgba(12,64,37,.46),rgba(22,163,74,.18) 56%,rgba(255,255,255,.08)); }
+        .maintenance-visual::after { z-index:2; border:1px solid rgba(255,255,255,.26); pointer-events:none; }
+        .maintenance-photo-scene { position:absolute; z-index:0; inset:0; overflow:hidden; width:auto; height:auto; }
+        .maintenance-photo { position:absolute; display:block; inset:0; width:100%; height:100%; overflow:hidden; margin:0; object-fit:cover; background:#dceee1; }
+        .maintenance-photo--main { animation:maintenancePhotoKenBurns 27s ease-in-out infinite alternate; }
+        .maintenance-photo--detail { opacity:0; }
+        .maintenance-photo--detail { animation:maintenancePhotoCrossfade 24s ease-in-out 5s infinite,maintenancePhotoKenBurns 28s ease-in-out infinite alternate-reverse; }
+        @keyframes maintenancePhotoKenBurns { from { transform:scale(1.02); } to { transform:scale(1.13); } }
+        @keyframes maintenancePhotoCrossfade { 0%,15%{opacity:0} 35%,72%{opacity:1} 92%,100%{opacity:0} }
+        .maintenance-content { display:flex; flex-direction:column; justify-content:center; padding:38px 44px; }
+        .maintenance-brand { display:inline-flex; width:fit-content; margin-bottom:30px; }
+        .maintenance-brand img { display:block; width:auto; height:42px; max-width:210px; object-fit:contain; }
+        .maintenance-status { display:flex; align-items:center; gap:10px; color:#64748B; font-size:.88rem; font-weight:600; margin-top:4px; }
+        .maintenance-status__dot { width:9px; height:9px; border-radius:50%; background:#D4880F; box-shadow:0 0 0 5px rgba(212,136,15,.12); animation:maintenanceSignal 2.6s ease-in-out infinite; }
+        @keyframes maintenanceSignal { 50% { opacity:.55; box-shadow:0 0 0 8px rgba(212,136,15,.05); } }
         .card-maintenance h1 {
-            font-size: 1.9rem;
+            font-size: clamp(1.65rem,2.6vw,2.1rem);
             font-weight: 800;
             color: #1F2937;
             margin-bottom: 8px;
+            line-height:1.16;
         }
         .card-maintenance h1 span {
-            background: linear-gradient(135deg, #16A34A, #B91C1C);
+            background: linear-gradient(135deg, #16A34A, #166534);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
             background-clip: text;
@@ -303,7 +320,7 @@ function maintenance_afficher_page() {
             display: inline-flex;
             align-items: center;
             gap: 10px;
-            background: linear-gradient(135deg, #16A34A, #B91C1C);
+            background: linear-gradient(135deg, #16A34A, #166534);
             color: white;
             border: none;
             padding: 13px 34px;
@@ -319,34 +336,44 @@ function maintenance_afficher_page() {
             box-shadow: 0 16px 46px rgba(22,163,74,0.36);
             color: white;
         }
-        .card-maintenance .spinner-border {
-            color: #B91C1C;
-        }
         @media (max-width: 576px) {
-            .card-maintenance { padding: 36px 22px; }
+            body { padding:14px; }
+            .card-maintenance { grid-template-columns:1fr; padding:9px; border-radius:24px; }
+            .maintenance-visual { min-height:220px; border-radius:17px; }
+            .maintenance-content { padding:22px 18px 25px; }
+            .maintenance-brand { margin-bottom:20px; }
+            .maintenance-brand img { height:34px; max-width:180px; }
             .card-maintenance h1 { font-size: 1.5rem; }
+            .card-maintenance p { font-size:.92rem; }
+            .btn-maintenance { justify-content:center; width:100%; }
         }
+        @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation-duration:.01ms!important; animation-iteration-count:1!important; scroll-behavior:auto!important; } }
     </style>
 </head>
 <body>
-    <div class="card-maintenance">
-        <div class="icon-maintenance">
-            <i class="fas fa-tools"></i>
+    <main class="card-maintenance">
+        <div class="maintenance-visual" role="img" aria-label="Photos d’un technicien intervenant sur un serveur et de développeurs travaillant sur du code">
+            <div class="maintenance-photo-scene" aria-hidden="true">
+                <img class="maintenance-photo maintenance-photo--main" src="https://images.unsplash.com/photo-1753964724380-2c5ae02512a8?auto=format&amp;fit=crop&amp;fm=jpg&amp;q=78&amp;w=1200" alt="" fetchpriority="high" decoding="async">
+                <img class="maintenance-photo maintenance-photo--detail" src="https://images.unsplash.com/photo-1629904853893-c2c8981a1dc5?auto=format&amp;fit=crop&amp;fm=jpg&amp;q=76&amp;w=1200" alt="" loading="lazy" decoding="async">
+            </div>
         </div>
-        <span class="badge-pill"><i class="fas fa-circle-notch fa-spin"></i> Bientôt de retour</span>
-        <h1>Maintenance <span>en cours</span></h1>
-        <p>
-            La plateforme <strong>PharmaGeo</strong> est actuellement en maintenance.
-            Nous travaillons à améliorer votre expérience. Merci de revenir plus tard.
-        </p>
-        <div class="spinner-border mb-3" role="status" style="width: 2rem; height: 2rem;">
-            <span class="visually-hidden">Chargement...</span>
+        <div class="maintenance-content">
+            <a class="maintenance-brand" href="<?php echo htmlspecialchars(maintenance_base_url(), ENT_QUOTES, 'UTF-8'); ?>" aria-label="PharmaGeo, accueil">
+                <img src="<?php echo htmlspecialchars(maintenance_base_url(), ENT_QUOTES, 'UTF-8'); ?>assets/identite/logos/svg/pharmageo-logo-horizontal.svg" alt="PharmaGeo">
+            </a>
+            <span class="badge-pill"><i class="fas fa-shield-heart" aria-hidden="true"></i> Bientôt de retour</span>
+            <h1>Maintenance <span>en cours</span></h1>
+            <p>
+                La plateforme <strong>PharmaGeo</strong> est actuellement en maintenance.
+                Nous travaillons à améliorer votre expérience. Merci de revenir plus tard.
+            </p>
+            <div class="maintenance-status" role="status"><span class="maintenance-status__dot" aria-hidden="true"></span>Mise à jour des services en cours</div>
+            <a href="<?php echo htmlspecialchars(maintenance_base_url(), ENT_QUOTES, 'UTF-8'); ?>connexion.php" class="btn-maintenance">
+                <i class="fas fa-sign-in-alt"></i> Espace administrateur
+            </a>
         </div>
-        <br>
-        <a href="<?php echo htmlspecialchars(maintenance_base_url(), ENT_QUOTES, 'UTF-8'); ?>connexion.php" class="btn-maintenance">
-            <i class="fas fa-sign-in-alt"></i> Espace administrateur
-        </a>
-    </div>
+    </main>
 </body>
 </html>
 <?php

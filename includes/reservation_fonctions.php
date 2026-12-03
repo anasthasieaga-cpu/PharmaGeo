@@ -97,7 +97,7 @@ function reservationResoudreUtilisateur(PDO $pdo, $invite, $motDePasse = null, $
             return $resultat;
         }
         // Compte introuvable ou désactivé : on repart du formulaire invité.
-        unset($_SESSION['user_id'], $_SESSION['role']);
+        unset($_SESSION['user_id'], $_SESSION['role'], $_SESSION['auth_password_hash']);
     }
 
     $erreurs = reservationValiderInvite($invite, $motDePasse, $confirmation);
@@ -118,11 +118,14 @@ function reservationResoudreUtilisateur(PDO $pdo, $invite, $motDePasse = null, $
                 return $resultat;
             }
 
+            session_regenerate_id(true);
+            unset($_SESSION['csrf_token']); csrf_token();
             $_SESSION['user_id'] = (int)$existant['Id_utilisateur'];
             $_SESSION['nom'] = $existant['Nom'];
             $_SESSION['prenom'] = $existant['Prenom'];
             $_SESSION['role'] = $existant['Role'];
             $_SESSION['email'] = $existant['Email'];
+            $_SESSION['auth_password_hash'] = $existant['Mot_de_passe'];
 
             $resultat['user_id'] = (int)$existant['Id_utilisateur'];
             $resultat['session_ouverte'] = true;
@@ -135,20 +138,24 @@ function reservationResoudreUtilisateur(PDO $pdo, $invite, $motDePasse = null, $
             INSERT INTO utilisateur (Nom, Prenom, Email, Mot_de_passe, Telephone, Role, Statut)
             VALUES (?, ?, ?, ?, ?, 'patient', 'actif')
         ");
+        $guestPasswordHash = password_hash((string)$motDePasse, PASSWORD_DEFAULT);
         $stmt->execute(array(
             $invite['nom'],
             $invite['prenom'],
             $invite['email'],
-            password_hash((string)$motDePasse, PASSWORD_DEFAULT),
+            $guestPasswordHash,
             $invite['telephone'] !== '' ? $invite['telephone'] : null
         ));
         $userId = (int)$pdo->lastInsertId();
 
+        session_regenerate_id(true);
+        unset($_SESSION['csrf_token']); csrf_token();
         $_SESSION['user_id'] = $userId;
         $_SESSION['nom'] = $invite['nom'];
         $_SESSION['prenom'] = $invite['prenom'];
         $_SESSION['role'] = 'patient';
         $_SESSION['email'] = $invite['email'];
+        $_SESSION['auth_password_hash'] = $guestPasswordHash;
         $_SESSION['welcome_shown'] = false;
 
         $resultat['user_id'] = $userId;

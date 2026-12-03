@@ -63,6 +63,13 @@
     font-weight: 600;
 }
 
+.geo-position__message {
+    flex-basis: 100%;
+    margin: 0;
+    color: #78350F;
+    font-size: 0.84rem;
+}
+
 .geo-refresh:hover {
     background: var(--primary-green, #16A34A);
     color: #fff;

@@ -14,6 +14,22 @@ Options -Indexes
     Require all denied
 </FilesMatch>
 
+# Bloque les métadonnées de dépôt, fichiers cachés et fichiers de configuration.
+<IfModule mod_rewrite.c>
+    RewriteRule (^|/)\.(?!well-known(?:/|$)) - [F,NC,L]
+</IfModule>
+<FilesMatch "(?i)^(\.env.*|composer\.(json|lock)|phpunit\.xml(\.dist)?|.*\.(ya?ml|dist|old|orig|swp|sql|dump|zip|tar|gz))$">
+    Require all denied
+</FilesMatch>
+
+# En-têtes de base également appliqués aux ressources statiques servies par Apache.
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "geolocation=(self), camera=(), microphone=()"
+</IfModule>
+
 # Page d'erreur personnalisée (crée ces fichiers si tu veux les utiliser)
 # ErrorDocument 404 /PharmaGeo/404.php
 # ErrorDocument 500 /PharmaGeo/500.php

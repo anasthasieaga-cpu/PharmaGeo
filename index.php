@@ -1582,7 +1582,7 @@ $page_description = 'Trouvez rapidement vos médicaments dans les pharmacies de 
                     </p>
                     
                     <form action="<?php echo BASE_URL; ?>pages/patient/recherche.php" method="GET" class="hero-search animate-fade-up delay-3" id="heroSearchForm">
-                        <input type="text" name="q" class="form-control" placeholder="Paracétamol, Amoxicilline... (plusieurs médicaments possible)" aria-label="Rechercher un ou plusieurs médicaments (séparés par des virgules)" required>
+                        <input type="text" name="q" class="form-control" placeholder="Paracétamol, Amoxicilline... (plusieurs médicaments possible)" aria-label="Rechercher un ou plusieurs médicaments (séparés par des virgules)" autocomplete="off" required>
                         <button type="submit" class="btn-search" id="heroSearchBtn">
                             <i class="fas fa-search"></i>
                             <span class="btn-search-label">Rechercher</span>
@@ -1886,9 +1886,6 @@ $page_description = 'Trouvez rapidement vos médicaments dans les pharmacies de 
     <!-- ============================================================
     SHORTCUT HINT
     ============================================================ -->
-    <div class="shortcut-hint">
-        <kbd>Ctrl</kbd> + <kbd>K</kbd> Rechercher
-    </div>
 
     <!-- ============================================================
     SCRIPTS
@@ -2148,5 +2145,7 @@ $page_description = 'Trouvez rapidement vos médicaments dans les pharmacies de 
         console.log('%c PharmaGeo v2.0 ', 'background: linear-gradient(135deg, #16A34A, #166534); color: white; font-size: 22px; font-weight: bold; padding: 14px 28px; border-radius: 10px;');
         console.log('%c Plateforme de géolocalisation des pharmacies - Porto-Novo ', 'color: #64748b; font-size: 14px;');
     </script>
+    <script>window.BASE_URL = <?php echo json_encode(BASE_URL); ?>;</script>
+    <script src="<?php echo BASE_URL; ?>assets/js/recherche.js?v=<?php echo filemtime(__DIR__ . '/assets/js/recherche.js'); ?>"></script>
 </body>
 </html>

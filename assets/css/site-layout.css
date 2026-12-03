@@ -17,6 +17,21 @@
 .navbar-custom .nav-link-custom:hover,.navbar-custom .nav-link-custom:focus { color:#15803D; background:#F0FDF4; }
 .navbar-custom .btn-nav-connect,.navbar-custom .btn-nav-register { display:inline-flex; align-items:center; justify-content:center; min-height:42px; padding:9px 16px; border-radius:999px; color:#fff; background:#16A34A; text-decoration:none; font-weight:700; }
 .navbar-custom .btn-nav-register { color:#166534; background:#F0FDF4; }
+.navbar-custom .btn-nav-register:hover,
+.navbar-custom .btn-nav-register:focus,
+.navbar-custom .btn-nav-register:focus-visible {
+    color: #fff !important;
+    background: #16A34A !important;
+    border-color: #16A34A !important;
+    box-shadow: 0 8px 22px rgba(22, 163, 74, .28);
+    transform: translateY(-2px);
+}
+.navbar-custom .btn-nav-register:active {
+    color: #fff !important;
+    background: #166534 !important;
+    border-color: #166534 !important;
+    transform: translateY(0);
+}
 .navbar-custom .navbar-collapse { max-height:calc(100dvh - 76px); overflow-y:auto; }
 .footer-custom { margin-top:48px; padding:52px 0 20px; color:#fff; background:linear-gradient(135deg,#16A34A,#14532D); }
 .footer-custom .footer-brand { display:inline-block; text-decoration:none; }
@@ -38,3 +53,41 @@
     .navbar-custom .navbar-collapse .nav-link { min-height:44px; display:flex; align-items:center; }
 }
 @media(prefers-reduced-motion:reduce) { .navbar-collapse.collapsing { transition:none!important; } }
+/* Suggestions de médicaments sous les champs de recherche. */
+.med-suggest {
+    position: absolute;
+    z-index: 1050;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    max-height: min(360px, 55vh);
+    overflow-y: auto;
+    margin: 0;
+    padding: 6px;
+    list-style: none;
+    background: #fff;
+    border: 1px solid #dce5df;
+    border-radius: 12px;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, .16);
+}
+.hero-search { position: relative; }
+.med-suggest__item {
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    gap: 2px;
+    padding: 11px 13px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #17231b;
+    text-align: left;
+    cursor: pointer;
+}
+.med-suggest__item:hover, .med-suggest__item:focus, .med-suggest__item.is-active { background: #edf8f0; outline: none; }
+.med-suggest__item small { color: #64748b; font-size: .82rem; }
+.med-suggest__empty { padding: 12px; color: #64748b; text-align: center; }
+@media (max-width: 575.98px) {
+    .med-suggest { max-height: 45vh; }
+    .med-suggest__item { padding: 12px 10px; }
+}

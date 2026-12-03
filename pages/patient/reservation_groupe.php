@@ -435,6 +435,20 @@ $page_title = 'Tout réserver - PharmaGeo';
             background: rgba(22,163,74,0.1); color: var(--primary-green);
             font-weight: 700; padding: 6px 14px; border-radius: 20px;
         }
+        .reservation-success {
+            position:relative; isolation:isolate; overflow:hidden;
+            display: block;
+            margin-bottom: 22px; padding: 20px 22px; border: 1px solid #CBE7D2; border-radius: 18px;
+            background: #EAF7EE; color: #166534;
+        }
+        .reservation-success::before { content:""; position:absolute; inset:0; z-index:0; background:linear-gradient(110deg,rgba(240,253,244,.70),rgba(250,253,251,.80)); pointer-events:none; }
+        .reservation-success__art { position:absolute; inset:0; z-index:-1; display:block; overflow:hidden; margin:0; background:#E2F4E8; opacity:.52; animation:reservationSuccessKenBurns 28s ease-in-out infinite alternate; }
+        .reservation-success__art img { display:block; width:100%; height:100%; object-fit:cover; }
+        .reservation-success > div:not(.reservation-success__art) { position:relative; z-index:1; }
+        .reservation-success__title { margin: 0 0 5px; color: #166534; font-size: 1.12rem; font-weight: 800; }
+        .reservation-success__text { margin: 0; color: #4B6356; font-size: .94rem; line-height: 1.6; }
+        .reservation-success__note { display: block; margin-top: 5px; color: #64748B; font-size: .82rem; }
+        @keyframes reservationSuccessKenBurns { from { transform:scale(1.02); } to { transform:scale(1.12); } }
 
         /* ===== GROUPES DE PHARMACIES ===== */
         .groupe-pharmacie {
@@ -461,7 +475,9 @@ $page_title = 'Tout réserver - PharmaGeo';
         @media (max-width: 576px) {
             .reservation-body { padding: 20px; }
             .reservation-header { padding: 20px; }
+            .reservation-success { padding:16px; }
         }
+        @media (prefers-reduced-motion: reduce) { .reservation-success__art { animation:none; } }
     </style>
     <link rel="stylesheet" href="../../assets/css/responsive.css">    <!-- Palette verte PharmaGeo -->
     <link rel="stylesheet" href="<?php echo BASE_URL; ?>assets/css/palette.css">
@@ -517,14 +533,20 @@ $page_title = 'Tout réserver - PharmaGeo';
                     ?>
 
                     <?php if ($nb_creees > 0): ?>
-                        <div class="alert alert-success">
-                            <i class="fas fa-check-circle me-2"></i>
-                            <?php if ($resultat['compte_creer']): ?>
-                                Votre compte patient a été créé avec succès.
-                            <?php endif; ?>
-                            <strong><?php echo $nb_creees; ?> médicament(s)</strong> réservé(s)
-                            dans <strong><?php echo $nb_pharmacies; ?></strong> pharmacie(s).
-                            Chaque pharmacien reçoit sa propre demande.
+                        <div class="reservation-success" role="status">
+                            <div class="reservation-success__art" aria-hidden="true">
+                                <img src="https://images.unsplash.com/photo-1654939297494-07ff43bcacee?auto=format&amp;fit=crop&amp;fm=jpg&amp;q=76&amp;w=300" alt="" loading="lazy" decoding="async">
+                            </div>
+                            <div>
+                                <h2 class="reservation-success__title">Réservation transmise</h2>
+                                <p class="reservation-success__text">
+                                    <strong><?php echo $nb_creees; ?> médicament(s)</strong> réservé(s) dans
+                                    <strong><?php echo $nb_pharmacies; ?> pharmacie(s)</strong>. Chaque pharmacien reçoit sa demande.
+                                </p>
+                                <?php if ($resultat['compte_creer']): ?>
+                                    <span class="reservation-success__note">Votre compte patient a aussi été créé.</span>
+                                <?php endif; ?>
+                            </div>
                         </div>
                     <?php else: ?>
                         <div class="alert alert-info">

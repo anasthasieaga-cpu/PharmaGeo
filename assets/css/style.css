@@ -525,3 +525,16 @@ body {
 }
 
 .sel-pill-on:hover { background: #16A34A; color: #fff; }
+
+/* Retire le soulignement dans les pages qui utilisent la feuille de styles classique. */
+a,
+a:link,
+a:visited,
+a:hover,
+a:focus,
+a:active,
+u,
+ins,
+.text-decoration-underline {
+    text-decoration: none !important;
+}

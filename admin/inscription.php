@@ -29,6 +29,7 @@ $form_data = [
 ];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!csrf_token_valide()) { http_response_code(403); exit('Formulaire expiré. Rechargez la page puis réessayez.'); }
     // Nettoyer les données
     $form_data['nom'] = trim($_POST['nom'] ?? '');
     $form_data['prenom'] = trim($_POST['prenom'] ?? '');
@@ -134,11 +135,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ]);
             
             // Connecter automatiquement l'administrateur
+            session_regenerate_id(true);
+            unset($_SESSION['csrf_token']);
+            csrf_token();
             $_SESSION['user_id'] = $user_id;
             $_SESSION['nom'] = $form_data['nom'];
             $_SESSION['prenom'] = $form_data['prenom'];
             $_SESSION['role'] = 'administrateur';
             $_SESSION['email'] = $form_data['email'];
+            $_SESSION['auth_password_hash'] = $hashed_password;
             
             $success = "Compte administrateur créé avec succès ! Vous allez être redirigé vers le tableau de bord.";
             
@@ -146,7 +151,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             echo '<meta http-equiv="refresh" content="2;url=' . BASE_URL . 'admin/dashboard.php">';
             
         } catch(PDOException $e) {
-            $error = "Erreur lors de l'inscription : " . $e->getMessage();
+            error_log('[PharmaGeo] Échec création compte administrateur (code ' . $e->getCode() . ').');
+            $error = "Erreur lors de la création du compte administrateur.";
         }
     } else {
         $error = implode('<br>', $errors);
@@ -557,7 +563,6 @@ $page_title = 'Inscription Administrateur - PharmaGeo';
 
         .register-footer a:hover {
             color: var(--primary-orange);
-            text-decoration: underline;
         }
 
         /* ===== PASSWORD STRENGTH ===== */
@@ -789,6 +794,7 @@ $page_title = 'Inscription Administrateur - PharmaGeo';
 
         <!-- ===== FORMULAIRE ===== -->
         <form method="POST" class="form-modern" id="registerForm" novalidate>
+            <?php echo csrf_champ(); ?>
             
             <!-- Nom et Prénom -->
             <div class="row g-3">

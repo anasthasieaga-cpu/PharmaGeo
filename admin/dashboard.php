@@ -359,14 +359,16 @@ pgd_debut([
                                 <small><i class="fas fa-location-dot"></i> <?php echo htmlspecialchars($pharm['Quartier'] ?? 'Porto-Novo'); ?></small>
                             </div>
                             <div class="pgd-pending__actions">
-                                <form method="POST" action="<?php echo $base; ?>admin/pharmacies.php?action=valider" style="display:inline">
-                                    <input type="hidden" name="id_pharmacie" value="<?php echo (int) $pharm['Id_pharmacie']; ?>">
+                                <form method="POST" action="<?php echo $base; ?>admin/pharmacies.php" style="display:inline">
+                                    <?php echo csrf_champ(); ?><input type="hidden" name="action" value="valider">
+                                    <input type="hidden" name="id" value="<?php echo (int) $pharm['Id_pharmacie']; ?>">
                                     <button type="submit" class="pgd-btn-icon pgd-btn-icon--success" data-tip="Valider cette pharmacie" title="Valider cette pharmacie">
                                         <i class="fas fa-check"></i>
                                     </button>
                                 </form>
-                                <form method="POST" action="<?php echo $base; ?>admin/pharmacies.php?action=rejeter" style="display:inline">
-                                    <input type="hidden" name="id_pharmacie" value="<?php echo (int) $pharm['Id_pharmacie']; ?>">
+                                <form method="POST" action="<?php echo $base; ?>admin/pharmacies.php" style="display:inline">
+                                    <?php echo csrf_champ(); ?><input type="hidden" name="action" value="rejeter">
+                                    <input type="hidden" name="id" value="<?php echo (int) $pharm['Id_pharmacie']; ?>">
                                     <button type="submit" class="pgd-btn-icon pgd-btn-icon--danger pgd-confirm"
                                             data-pgd-confirm="Rejeter la pharmacie <?php echo htmlspecialchars($pharm['Nom']); ?> ?"
                                             title="Rejeter cette pharmacie">

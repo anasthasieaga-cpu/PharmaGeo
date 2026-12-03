@@ -23,8 +23,8 @@
                 <li><a href="<?php echo BASE_URL; ?>conditions.php"><i class="fas fa-chevron-right"></i> Conditions</a></li>
             </ul></div>
             <div class="col-lg-3 col-md-4"><h6 class="footer-title">Contact</h6><ul class="footer-links">
-                <li><a href="mailto:contact@pharmageo.bj"><i class="fas fa-envelope me-2"></i>contact@pharmageo.bj</a></li>
-                <li><a href="tel:+229XXXXXXXX"><i class="fas fa-phone me-2"></i>+229 XX XX XX XX</a></li>
+                <li><a href="mailto:contact@pharmageo.bj"><i class="fas fa-envelope me-2"></i>anasthasieaga@gmail.com</a></li>
+                <li><a href="tel:+229XXXXXXXX"><i class="fas fa-phone me-2"></i>+229 0161064420</a></li>
                 <li><span><i class="fas fa-map-marker-alt me-2"></i>Porto-Novo, Bénin</span></li>
             </ul></div>
         </div>

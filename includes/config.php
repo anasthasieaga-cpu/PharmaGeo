@@ -5,20 +5,63 @@
 // la connexion PDO et les fonctions utilitaires partagées.
 // ============================================================
 
-// ===== ACTIVATION DES ERREURS POUR LE DÉVELOPPEMENT =====
+// ===== ENVIRONNEMENT ET ERREURS =====
+$pharmaEnv = strtolower(trim((string)(getenv('PHARMAGEO_ENV') ?: '')));
+$requestHost = strtolower((string)(parse_url('http://' . ($_SERVER['HTTP_HOST'] ?? ''), PHP_URL_HOST) ?: ''));
+$loopback = in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true);
+$localHost = in_array($requestHost, ['localhost', '127.0.0.1', '::1'], true) || preg_match('/\.test$/', $requestHost);
+$pharmaLocalDev = $pharmaEnv !== 'production' && $localHost && $loopback;
 error_reporting(E_ALL);
-ini_set('display_errors', 1);
-ini_set('display_startup_errors', 1);
+ini_set('display_errors', $pharmaLocalDev ? '1' : '0');
+ini_set('display_startup_errors', '0');
+ini_set('log_errors', '1');
+
+$pharmaHttps = (!empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off');
+if (getenv('PHARMAGEO_TRUST_PROXY_HTTPS') === '1') {
+    $proxyProto = strtolower(trim(explode(',', (string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''))[0]));
+    $pharmaHttps = $pharmaHttps || $proxyProto === 'https';
+}
+
+// En production, PHARMAGEO_BASE_URL doit être configurée côté serveur.
+// Sans cette valeur, les liens générés restent relatifs et ne font pas confiance à HTTP_HOST.
+$configuredBaseUrl = trim((string)(getenv('PHARMAGEO_BASE_URL') ?: ''));
+$configuredBaseParts = $configuredBaseUrl !== '' ? parse_url($configuredBaseUrl) : false;
+if ($configuredBaseUrl !== '' && (!is_array($configuredBaseParts) || !in_array(strtolower($configuredBaseParts['scheme'] ?? ''), ['http', 'https'], true) || empty($configuredBaseParts['host']) || isset($configuredBaseParts['user']) || isset($configuredBaseParts['pass']) || isset($configuredBaseParts['query']) || isset($configuredBaseParts['fragment']))) {
+    error_log('[PharmaGeo] PHARMAGEO_BASE_URL invalide; URL relative utilisée.');
+    $configuredBaseUrl = '';
+    $configuredBaseParts = false;
+}
+
+$forceHttps = getenv('PHARMAGEO_FORCE_HTTPS') === '1';
+if ($forceHttps && !$pharmaHttps) {
+    if ($configuredBaseUrl === '' || strtolower($configuredBaseParts['scheme']) !== 'https') {
+        http_response_code(500);
+        exit('Configuration HTTPS requise sur le serveur.');
+    }
+    $requestUri = (string)($_SERVER['REQUEST_URI'] ?? '/');
+    if ($requestUri === '' || $requestUri[0] !== '/') $requestUri = '/';
+    $httpsOrigin = 'https://' . $configuredBaseParts['host'] . (isset($configuredBaseParts['port']) ? ':' . $configuredBaseParts['port'] : '');
+    header('Location: ' . $httpsOrigin . $requestUri, true, 308);
+    exit;
+}
+
+if ($pharmaHttps && getenv('PHARMAGEO_HSTS') === '1' && $configuredBaseUrl !== '' && strtolower($configuredBaseParts['scheme']) === 'https') {
+    header('Strict-Transport-Security: max-age=15552000');
+}
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: SAMEORIGIN');
+header('Referrer-Policy: strict-origin-when-cross-origin');
+header('Permissions-Policy: geolocation=(self), camera=(), microphone=()');
 
 // ===== CONFIGURATION DE LA BASE DE DONNÉES =====
 // Nom confirmé par ton dump phpMyAdmin (gestion_soutenance__1_.sql).
 // Si tu importes ce dump sous un autre nom de base, adapte cette ligne.
 // Les define() sont protégés : un fichier auto-prepend (mode
 // maintenance) peut déjà avoir défini ces constantes.
-if (!defined('DB_HOST')) { define('DB_HOST', 'localhost'); }
-if (!defined('DB_NAME')) { define('DB_NAME', 'gestion_soutenance'); }
-if (!defined('DB_USER')) { define('DB_USER', 'root'); }
-if (!defined('DB_PASS')) { define('DB_PASS', ''); }
+if (!defined('DB_HOST')) { define('DB_HOST', (string)(getenv('PHARMAGEO_DB_HOST') !== false ? getenv('PHARMAGEO_DB_HOST') : ($pharmaLocalDev ? 'localhost' : ''))); }
+if (!defined('DB_NAME')) { define('DB_NAME', (string)(getenv('PHARMAGEO_DB_NAME') !== false ? getenv('PHARMAGEO_DB_NAME') : ($pharmaLocalDev ? 'gestion_soutenance' : ''))); }
+if (!defined('DB_USER')) { define('DB_USER', (string)(getenv('PHARMAGEO_DB_USER') !== false ? getenv('PHARMAGEO_DB_USER') : ($pharmaLocalDev ? 'root' : ''))); }
+if (!defined('DB_PASS')) { define('DB_PASS', (string)(getenv('PHARMAGEO_DB_PASS') !== false ? getenv('PHARMAGEO_DB_PASS') : '')); }
 
 // ===== URL DE BASE =====
 // Détection automatique de l'URL de base.
@@ -27,9 +70,6 @@ if (!defined('DB_PASS')) { define('DB_PASS', ''); }
 // On se base sur l'emplacement physique d'includes/config.php plutôt que
 // sur le dossier de la page, pour éviter les URLs doublées
 // (ex : /pharmageo/pages/patient/pages/patient/carte.php).
-$protocol = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? 'https://' : 'http://';
-$host = $_SERVER['HTTP_HOST'];
-
 $base_path = '/';
 if (isset($_SERVER['DOCUMENT_ROOT']) && !empty($_SERVER['DOCUMENT_ROOT'])) {
     // Le dossier réel d'includes (où se trouve ce fichier)
@@ -46,7 +86,19 @@ if (isset($_SERVER['DOCUMENT_ROOT']) && !empty($_SERVER['DOCUMENT_ROOT'])) {
     }
 }
 
-define('BASE_URL', $protocol . $host . $base_path);
+$baseUrl = $base_path;
+if ($configuredBaseUrl !== '') {
+    $baseUrl = strtolower($configuredBaseParts['scheme']) . '://' . $configuredBaseParts['host']
+        . (isset($configuredBaseParts['port']) ? ':' . $configuredBaseParts['port'] : '')
+        . rtrim(($configuredBaseParts['path'] ?? '/') ?: '/', '/') . '/';
+} elseif ($pharmaLocalDev) {
+    $hostHeader = (string)($_SERVER['HTTP_HOST'] ?? 'localhost');
+    if (!preg_match('/^(localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?$/i', $hostHeader)) {
+        $hostHeader = 'localhost';
+    }
+    $baseUrl = ($pharmaHttps ? 'https://' : 'http://') . $hostHeader . $base_path;
+}
+define('BASE_URL', $baseUrl);
 define('BASE_PATH', realpath(__DIR__ . '/..') . '/');
 
 // ===== GESTION DES PHOTOS (profil / pharmacie) =====
@@ -61,16 +113,29 @@ require_once __DIR__ . '/images.php';
 //   - Mailtrap : sandbox.smtp.mailtrap.io, port 587 (tests uniquement)
 // MAIL_ENABLE = false ⇒ mode démo : aucun email envoyé, le lien de
 // réinitialisation est affiché à l'écran (environnement local).
-define('MAIL_ENABLE', true);
-define('MAIL_HOST', 'smtp.gmail.com');
-define('MAIL_PORT', 587);
-define('MAIL_USERNAME', 'votre.email@gmail.com');
-define('MAIL_PASSWORD', 'mot-de-passe-application');
-define('MAIL_ENCRYPTION', 'tls'); // 'tls', 'ssl' ou '' (aucun)
-define('MAIL_FROM', 'votre.email@gmail.com');
-define('MAIL_FROM_NAME', 'PharmaGeo');
+$mailHost = trim((string)(getenv('PHARMAGEO_MAIL_HOST') ?: ''));
+$mailUsername = trim((string)(getenv('PHARMAGEO_MAIL_USERNAME') ?: ''));
+$mailPassword = (string)(getenv('PHARMAGEO_MAIL_PASSWORD') ?: '');
+$mailFrom = trim((string)(getenv('PHARMAGEO_MAIL_FROM') ?: $mailUsername));
+$mailEncryption = strtolower(trim((string)(getenv('PHARMAGEO_MAIL_ENCRYPTION') ?: 'tls')));
+$mailConfigured = $mailHost !== '' && $mailUsername !== '' && $mailPassword !== '' && filter_var($mailFrom, FILTER_VALIDATE_EMAIL);
+define('MAIL_ENABLE', getenv('PHARMAGEO_MAIL_ENABLE') === '1' && $mailConfigured);
+define('MAIL_HOST', $mailHost);
+define('MAIL_PORT', max(1, min(65535, (int)(getenv('PHARMAGEO_MAIL_PORT') ?: 587))));
+define('MAIL_USERNAME', $mailUsername);
+define('MAIL_PASSWORD', $mailPassword);
+define('MAIL_ENCRYPTION', in_array($mailEncryption, ['tls', 'ssl'], true) ? $mailEncryption : 'tls');
+define('MAIL_FROM', $mailConfigured ? $mailFrom : '');
+define('MAIL_FROM_NAME', trim((string)(getenv('PHARMAGEO_MAIL_FROM_NAME') ?: 'PharmaGeo')));
 
 // ===== CONNEXION À LA BASE DE DONNÉES =====
+if (DB_HOST === '' || DB_NAME === '' || DB_USER === '') {
+    $pdo = null;
+    error_log('[PharmaGeo] Paramètres de base de données non configurés.');
+    http_response_code(503);
+    exit('Service temporairement indisponible.');
+}
+
 try {
     $pdo = new PDO(
         "mysql:host=" . DB_HOST . ";dbname=" . DB_NAME . ";charset=utf8mb4",
@@ -88,7 +153,8 @@ try {
         ]
     );
 } catch (PDOException $e) {
-    $pdo = null;
+        $pdo = null;
+    error_log('[PharmaGeo] Connexion à la base de données indisponible (code ' . $e->getCode() . ').');
     if (!empty($GLOBALS['PHARMAGEO_DB_OPTIONAL'])) {
         // Certaines pages, comme la déconnexion, peuvent fonctionner sans journalisation.
     } elseif (strpos($_SERVER['REQUEST_URI'] ?? '', '/api/') !== false) {
@@ -97,7 +163,8 @@ try {
         echo json_encode(['error' => 'Erreur de connexion à la base de données.']);
         exit;
     } else {
-        die("Erreur de connexion à la base de données : " . $e->getMessage());
+        http_response_code(503);
+        exit('Service temporairement indisponible.');
     }
 }
 

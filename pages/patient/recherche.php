@@ -409,7 +409,7 @@ if (!empty($pharmacies_result)) {
     <link rel="stylesheet" href="../../assets/css/style.css">
     <?php require_once '../../includes/geo_style.php'; ?>
     <link rel="stylesheet" href="<?php echo BASE_URL; ?>assets/css/palette.css">
-    <link rel="stylesheet" href="<?php echo BASE_URL; ?>assets/css/recherche.css">
+    <link rel="stylesheet" href="<?php echo BASE_URL; ?>assets/css/recherche.css?v=<?php echo filemtime(__DIR__ . '/../../assets/css/recherche.css'); ?>">
     <!-- Favicon & identité visuelle PharmaGéo -->
     <link rel="icon" href="<?php echo BASE_URL; ?>assets/identite/favicons/favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="<?php echo BASE_URL; ?>assets/identite/favicons/favicon.svg">
@@ -476,10 +476,8 @@ if (!empty($pharmacies_result)) {
                                    aria-label="Rechercher un médicament par nom, DCI ou catégorie"
                                    autocomplete="off" required>
 
-                            <textarea name="q" id="rgqListe" class="rg-search__input rg-search__textarea is-hidden"
-                                      rows="2"
-                                      placeholder="Ex : Paracétamol&#10;Amoxicilline&#10;Vitamine C"
-                                      aria-label="Saisir une liste de médicaments"><?php echo htmlspecialchars($raw_query); ?></textarea>
+                            <textarea id="rgqListe" class="rg-search__input rg-search__textarea is-hidden"
+                                      rows="2" tabindex="-1" aria-hidden="true"><?php echo htmlspecialchars($raw_query); ?></textarea>
 
                             <ul class="rg-suggest" id="rgSuggest" role="listbox" aria-label="Suggestions" hidden></ul>
 
@@ -490,6 +488,23 @@ if (!empty($pharmacies_result)) {
                                 <span class="rg-spinner" aria-hidden="true"></span>
                             </button>
                         </div>
+
+                        <section class="rg-order-editor is-hidden" id="rgOrderEditor" aria-label="Médicaments de l’ordonnance">
+                            <div class="rg-order-editor__head">
+                                <div>
+                                    <strong>Votre ordonnance</strong>
+                                    <p>Ajoutez un médicament par ligne. Le dosage et la quantité sont facultatifs.</p>
+                                </div>
+                                <button type="button" class="rg-order-add" id="rgOrderAdd">
+                                    <i class="fas fa-plus" aria-hidden="true"></i> Ajouter un médicament
+                                </button>
+                            </div>
+                            <div class="rg-order-rows" id="rgOrderRows"></div>
+                            <button type="submit" class="rg-search__submit rg-order-submit">
+                                <span><i class="fas fa-magnifying-glass"></i> Rechercher les pharmacies</span>
+                                <span class="rg-spinner" aria-hidden="true"></span>
+                            </button>
+                        </section>
 
                         <p class="rg-search__hint">
                             <i class="fas fa-circle-info mt-1"></i>
@@ -1555,13 +1570,18 @@ if (!empty($pharmacies_result)) {
 
     <!-- Données utilisées par l'interface (lecture seule) -->
     <script>
+        window.BASE_URL = <?php echo json_encode(BASE_URL); ?>;
+        window.PHARMA_GEO = <?php echo geoConfigJS($position); ?>;
+        window.PHARMA_GEO.endpoint = <?php echo json_encode(BASE_URL . 'api/geoloc_api.php'); ?>;
+        window.PHARMA_GEO.reload = true;
         window.RG_SUGGESTIONS = <?php echo json_encode($suggestions, JSON_UNESCAPED_UNICODE); ?>;
         window.RG_MAP = <?php echo json_encode(array('pharmacies' => $points_carte), JSON_UNESCAPED_UNICODE); ?>;
     </script>
     <!-- Script historique de la page (autocomplétion, géolocalisation) : conservé tel quel -->
-    <script src="<?php echo BASE_URL; ?>assets/js/recherche.js"></script>
+    <script src="<?php echo BASE_URL; ?>assets/js/recherche.js?v=<?php echo filemtime(__DIR__ . '/../../assets/js/recherche.js'); ?>"></script>
+    <script src="<?php echo BASE_URL; ?>assets/js/position.js"></script>
     <!-- Interface de la page de recherche : modes de saisie, suggestions, filtres, carte -->
-    <script src="<?php echo BASE_URL; ?>assets/js/recherche_ui.js"></script>
+    <script src="<?php echo BASE_URL; ?>assets/js/recherche_ui.js?v=<?php echo filemtime(__DIR__ . '/../../assets/js/recherche_ui.js'); ?>"></script>
 <script src='<?php echo BASE_URL; ?>assets/js/responsive.js' defer></script>
 </body>
 </html>

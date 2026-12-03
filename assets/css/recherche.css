@@ -185,6 +185,90 @@
     padding-top: 14px;
 }
 
+.rg-order-editor.is-hidden { display: none; }
+.rg-search__submit.is-hidden { display: none; }
+.rg-order-editor {
+    margin-top: 14px;
+    padding: 16px;
+    border: 1px solid var(--rg-border);
+    border-radius: var(--rg-radius-sm);
+    background: #fbfdfb;
+}
+.rg-order-editor__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+.rg-order-editor__head strong { color: var(--rg-dark); font-size: 1rem; }
+.rg-order-editor__head p { margin: 3px 0 0; color: var(--rg-muted); font-size: .84rem; }
+.rg-order-add {
+    flex: 0 0 auto;
+    min-height: 42px;
+    padding: 8px 13px;
+    border: 1px solid rgba(22, 163, 74, .28);
+    border-radius: 10px;
+    background: var(--rg-soft);
+    color: var(--rg-dark);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+.rg-order-add:hover, .rg-order-add:focus-visible { background: #dcfce7; outline: 2px solid rgba(22, 163, 74, .3); }
+.rg-order-rows { display: grid; gap: 10px; }
+.rg-order-row {
+    display: grid;
+    grid-template-columns: minmax(180px, 1fr) minmax(135px, .55fr) 90px 42px;
+    align-items: start;
+    gap: 9px;
+}
+.rg-order-row__name-wrap { position: relative; min-width: 0; }
+.rg-order-row input {
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    padding: 10px 12px;
+    border: 1px solid var(--rg-border);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--rg-text);
+    font: inherit;
+}
+.rg-order-row input:focus { outline: none; border-color: var(--rg-primary); box-shadow: 0 0 0 3px rgba(22, 163, 74, .12); }
+.rg-order-row__remove {
+    width: 42px;
+    height: 46px;
+    border: 1px solid #fecaca;
+    border-radius: 10px;
+    background: #fff7f7;
+    color: #b42318;
+    cursor: pointer;
+}
+.rg-order-row__remove:hover, .rg-order-row__remove:focus-visible { background: #fee2e2; outline: 2px solid rgba(180, 35, 24, .18); }
+.rg-order-suggest {
+    position: absolute;
+    z-index: 60;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    max-height: 230px;
+    overflow-y: auto;
+    margin: 0;
+    padding: 5px;
+    list-style: none;
+    border: 1px solid var(--rg-border);
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: var(--rg-shadow-lg);
+}
+.rg-order-suggest[hidden] { display: none; }
+.rg-order-suggest__item { display: flex; flex-direction: column; gap: 2px; padding: 9px 10px; border-radius: 7px; cursor: pointer; }
+.rg-order-suggest__item:hover, .rg-order-suggest__item.is-active { background: var(--rg-soft); }
+.rg-order-suggest__item small, .rg-order-suggest__empty { color: var(--rg-muted); font-size: .8rem; }
+.rg-order-suggest__empty { padding: 10px; text-align: center; }
+.rg-order-submit { width: 100%; justify-content: center; margin-top: 12px; }
+
 .rg-search__input.is-hidden {
     display: none;
 }
@@ -277,7 +361,8 @@
 
 .rg-suggest__item {
     display: flex;
-    align-items: center;
+    flex-direction: column;
+    align-items: flex-start;
     gap: 10px;
     padding: 10px 14px;
     border-radius: 10px;
@@ -285,6 +370,19 @@
     font-size: 0.94rem;
     cursor: pointer;
     transition: background 0.15s ease;
+}
+
+.rg-suggest__item strong,
+.rg-suggest__item small {
+    display: block;
+    max-width: 100%;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.rg-suggest__item small {
+    color: var(--rg-muted);
+    font-size: 0.82rem;
 }
 
 .rg-suggest__item i {
@@ -1130,7 +1228,6 @@
 
 .lien-pharmacie:hover {
     color: var(--rg-dark);
-    text-decoration: underline;
 }
 
 /* Ligne de médicament dans une carte pharmacie */
@@ -1332,6 +1429,17 @@
     }
 }
 
+@media (max-width: 600px) {
+    .rg-order-editor { padding: 14px; }
+    .rg-order-editor__head { display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; gap: 10px; }
+    .rg-order-add { width: 100%; }
+    .rg-order-row { grid-template-columns: minmax(0, 1fr) minmax(64px, .45fr) 40px; gap: 7px; }
+    .rg-order-row__name-wrap { grid-column: 1 / -1; }
+    .rg-order-row__dosage { grid-column: 1 / 2; }
+    .rg-order-row__quantity { grid-column: 2 / 3; }
+    .rg-order-row__remove { grid-column: 3 / 4; width: 40px; }
+    .rg-order-row input { padding: 9px 10px; font-size: .9rem; }
+}
 @media (max-width: 480px) {
     .rg-search__tabs {
         overflow-x: auto;

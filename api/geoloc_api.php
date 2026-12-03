@@ -11,6 +11,7 @@
 // ============================================================
 
 require_once __DIR__ . '/../includes/geo.php';
+csrf_verifier_origine_requete();
 
 // Une API doit renvoyer du JSON valide : aucune erreur PHP ne doit
 // être imprimée dans le corps de la réponse.

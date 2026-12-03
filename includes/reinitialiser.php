@@ -12,15 +12,11 @@
 //             en conservant les comptes.
 //   total   → vide toute la base (données métier ET comptes).
 //
-// Toute réinitialisation est précédée d'une confirmation par
-// saisie du mot de sécurité (REINIT_CODE_CONFIRMATION).
+// Toute réinitialisation exige un compte administrateur, un jeton
+// CSRF valide et la vérification du mot de passe actuel.
 // ============================================================
 
 require_once __DIR__ . '/bootstrap.php';
-
-if (!defined('REINIT_CODE_CONFIRMATION')) {
-    define('REINIT_CODE_CONFIRMATION', 'RESET');
-}
 
 // Base URL (attendues par le projet : '.../pharmageo/')
 function reinitialiser_base_url() {
@@ -67,8 +63,10 @@ function reinitialiser_executer($niveau) {
 
 // Bloc affiché dans les sidebars (deux boutons + confirmations)
 function html_bloc_reinitialiser() {
+    if (($_SESSION['role'] ?? '') !== 'administrateur') return '';
     $base = reinitialiser_base_url();
     $endpoint = $base . 'api/reinitialiser.php';
+    $csrf = json_encode(csrf_token(), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
 
     return '
         <style>
@@ -142,17 +140,16 @@ function html_bloc_reinitialiser() {
         function confirmerReinitialiser(niveau) {
             if (event) event.preventDefault();
             var estTotal = niveau === "total";
-            var codeAttendu = "' . REINIT_CODE_CONFIRMATION . '";
             var description = estTotal
                 ? "TOUTE la base de données sera vidée : données métier ET comptes (utilisateurs, pharmacies, pharmaciens).\nVous serez déconnecté(e)."
                 : "Les données métier seront vidées : médicaments, stocks, réservations, notifications, historique et journaux.\nLes comptes seront conservés.";
-            var saisi = window.prompt("Avertissement - " + (estTotal ? "Tout réinitialiser" : "Réinitialiser les données") + "\n\n" + description + "\n\nTapez le mot de confirmation : " + codeAttendu, "");
-            if (saisi === null) return false;
-            if (saisi.trim().toUpperCase() !== codeAttendu.toUpperCase()) {
-                window.alert("Mot de confirmation incorrect. Réinitialisation annulée.");
-                return false;
-            }
-            window.location.href = "' . $endpoint . '?niveau=" + niveau + "&code=" + encodeURIComponent(saisi.trim());
+            if (!window.confirm("Avertissement - " + (estTotal ? "Tout réinitialiser" : "Réinitialiser les données") + "\n\n" + description)) return false;
+            var password = window.prompt("Confirmez votre mot de passe administrateur :", "");
+            if (password === null || password === "") return false;
+            fetch("' . $endpoint . '", {method:"POST", credentials:"same-origin", headers:{"Content-Type":"application/json", "X-CSRF-Token":' . $csrf . '}, body:JSON.stringify({niveau:niveau, password:password})})
+              .then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||"Réinitialisation refusée.");return d;});})
+              .then(function(){window.location.href="' . $base . '"+(estTotal?"connexion.php":"admin/dashboard.php?reset=donnees");})
+              .catch(function(e){window.alert(e.message||"Erreur lors de la réinitialisation.");});
             return false;
         }
         document.addEventListener("DOMContentLoaded", function() {
@@ -160,7 +157,6 @@ function html_bloc_reinitialiser() {
             if (!reset) return;
             var messages = {
                 "donnees": "Base de données réinitialisée : données métier vidées, comptes conservés.",
-                "code_incorrect": "Réinitialisation annulée : mot de confirmation incorrect.",
                 "erreur": "Erreur lors de la réinitialisation."
             };
             if (!messages[reset]) return;

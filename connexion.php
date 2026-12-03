@@ -12,8 +12,14 @@ $error = '';
 
 // ===== TRAITEMENT DU FORMULAIRE DE CONNEXION =====
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!csrf_token_valide()) { http_response_code(403); exit('Formulaire expiré. Rechargez la page puis réessayez.'); }
     $email = cleanInput($_POST['email']);
-    $password = $_POST['password'];
+    $password = (string)($_POST['password'] ?? '');
+    if (!auth_connexion_autorisee($email)) {
+        http_response_code(429);
+        header('Retry-After: 900');
+        exit('Email ou mot de passe incorrect. Réessayez plus tard.');
+    }
     
     try {
         $stmt = $pdo->prepare("SELECT * FROM utilisateur WHERE Email = :email AND Statut = 'actif'");
@@ -22,11 +28,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         
         if ($user && password_verify($password, $user['Mot_de_passe'])) {
             // Connexion réussie
+            auth_connexion_reussie($email);
+            session_regenerate_id(true);
+            unset($_SESSION['csrf_token']);
+            csrf_token();
             $_SESSION['user_id'] = $user['Id_utilisateur'];
             $_SESSION['nom'] = $user['Nom'];
             $_SESSION['prenom'] = $user['Prenom'];
             $_SESSION['role'] = $user['Role'];
             $_SESSION['email'] = $user['Email'];
+            $_SESSION['auth_password_hash'] = $user['Mot_de_passe'];
             $_SESSION['photo'] = $user['Photo'] ?? null;
             
             // Journalisation
@@ -56,6 +67,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             exit();
         } else {
+            auth_connexion_echec($email);
             $error = 'Email ou mot de passe incorrect.';
             
             // Journalisation de l'échec
@@ -497,7 +509,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             text-decoration: none;
             transition: color 0.25s var(--ease);
         }
-        .auth-links a:hover { color: var(--primary-green-dark); text-decoration: underline; }
+        .auth-links a:hover { color: var(--primary-green-dark); }
         .auth-links .forgot-link { color: var(--primary-orange); }
         .auth-links .forgot-link:hover { color: var(--primary-orange-dark); }
 
@@ -590,6 +602,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <?php endif; ?>
 
                 <form method="POST" class="form-modern" id="loginForm" novalidate>
+                    <?php echo csrf_champ(); ?>
                     <!-- Conserver la redirection demandée (ex: retour à la réservation après connexion) -->
                     <?php if (!empty($_GET['redirect']) && stripos($_GET['redirect'], BASE_URL) === 0): ?>
                         <input type="hidden" name="redirect" value="<?php echo htmlspecialchars($_GET['redirect']); ?>">

@@ -16,10 +16,13 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'administrateur') {
 // ===== TRAITEMENT DES ACTIONS =====
 $message = '';
 $message_type = '';
+$postAction = $_SERVER['REQUEST_METHOD'] === 'POST' && csrf_token_valide();
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$postAction) { http_response_code(403); exit('Jeton de sécurité invalide. Rechargez la page.'); }
+$actionData = $postAction ? $_POST : [];
 
 // Activation d'un utilisateur
-if (isset($_GET['action']) && $_GET['action'] === 'activer' && isset($_GET['id'])) {
-    $id = (int)$_GET['id'];
+if (($actionData['action'] ?? '') === 'activer' && isset($actionData['id'])) {
+    $id = (int)$actionData['id'];
     try {
         $stmt = $pdo->prepare("UPDATE utilisateur SET Statut = 'actif' WHERE Id_utilisateur = :id");
         $stmt->execute([':id' => $id]);
@@ -36,14 +39,15 @@ if (isset($_GET['action']) && $_GET['action'] === 'activer' && isset($_GET['id']
         $message = "Utilisateur activé avec succès !";
         $message_type = "success";
     } catch(PDOException $e) {
-        $message = "Erreur lors de l'activation : " . $e->getMessage();
+        error_log('[PharmaGeo] Échec de l’activation utilisateur.');
+        $message = "Erreur lors de l'activation de l'utilisateur.";
         $message_type = "danger";
     }
 }
 
 // Suspension d'un utilisateur
-if (isset($_GET['action']) && $_GET['action'] === 'suspendre' && isset($_GET['id'])) {
-    $id = (int)$_GET['id'];
+if (($actionData['action'] ?? '') === 'suspendre' && isset($actionData['id'])) {
+    $id = (int)$actionData['id'];
     try {
         $stmt = $pdo->prepare("UPDATE utilisateur SET Statut = 'suspendu' WHERE Id_utilisateur = :id");
         $stmt->execute([':id' => $id]);
@@ -60,14 +64,15 @@ if (isset($_GET['action']) && $_GET['action'] === 'suspendre' && isset($_GET['id
         $message = "Utilisateur suspendu avec succès !";
         $message_type = "warning";
     } catch(PDOException $e) {
-        $message = "Erreur lors de la suspension : " . $e->getMessage();
+        error_log('[PharmaGeo] Échec de la suspension utilisateur.');
+        $message = "Erreur lors de la suspension de l'utilisateur.";
         $message_type = "danger";
     }
 }
 
 // Suppression d'un utilisateur
-if (isset($_GET['action']) && $_GET['action'] === 'supprimer' && isset($_GET['id'])) {
-    $id = (int)$_GET['id'];
+if (($actionData['action'] ?? '') === 'supprimer' && isset($actionData['id'])) {
+    $id = (int)$actionData['id'];
     
     // Empêcher la suppression de son propre compte
     if ($id == $_SESSION['user_id']) {
@@ -90,16 +95,17 @@ if (isset($_GET['action']) && $_GET['action'] === 'supprimer' && isset($_GET['id
             $message = "Utilisateur supprimé avec succès !";
             $message_type = "danger";
         } catch(PDOException $e) {
-            $message = "Erreur lors de la suppression : " . $e->getMessage();
+            error_log('[PharmaGeo] Échec de suppression utilisateur.');
+            $message = "Erreur lors de la suppression de l'utilisateur.";
             $message_type = "danger";
         }
     }
 }
 
 // Changement de rôle
-if (isset($_GET['action']) && $_GET['action'] === 'changer_role' && isset($_GET['id']) && isset($_GET['role'])) {
-    $id = (int)$_GET['id'];
-    $role = $_GET['role'];
+if (($actionData['action'] ?? '') === 'changer_role' && isset($actionData['id'], $actionData['role'])) {
+    $id = (int)$actionData['id'];
+    $role = $actionData['role'];
     
     // Empêcher le changement de son propre rôle
     if ($id == $_SESSION['user_id']) {
@@ -126,7 +132,8 @@ if (isset($_GET['action']) && $_GET['action'] === 'changer_role' && isset($_GET[
             $message = "Rôle de l'utilisateur modifié avec succès !";
             $message_type = "success";
         } catch(PDOException $e) {
-            $message = "Erreur lors du changement de rôle : " . $e->getMessage();
+            error_log('[PharmaGeo] Échec du changement de rôle utilisateur.');
+            $message = "Erreur lors du changement de rôle.";
             $message_type = "danger";
         }
     }
@@ -142,7 +149,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'view' && isset($_GET['id'])) 
         $vue_utilisateur = $stmtV->fetch() ?: null;
     } catch(PDOException $e) {
         $vue_utilisateur = null;
-        $message = "Erreur lors du chargement de l'utilisateur : " . $e->getMessage();
+        error_log('[PharmaGeo] Échec chargement fiche utilisateur.'); $message = "Erreur lors du chargement de la fiche utilisateur.";
         $message_type = "danger";
     }
 }
@@ -162,9 +169,9 @@ try {
 }
 
 // ===== RÉCUPÉRATION DE LA LISTE DES UTILISATEURS =====
-$filtre_role = $_GET['role_filtre'] ?? $_GET['role'] ?? 'tous';
-$filtre_statut = $_GET['statut'] ?? 'tous';
-$search = $_GET['search'] ?? '';
+$filtre_role = $_GET['role_filtre'] ?? $_GET['role'] ?? ($_POST['role_filtre'] ?? 'tous');
+$filtre_statut = $_GET['statut'] ?? ($_POST['statut'] ?? 'tous');
+$search = $_GET['search'] ?? ($_POST['search'] ?? '');
 
 $total_utilisateurs = 0;
 $pagination = pagination_calculer(0);
@@ -219,7 +226,7 @@ try {
     
 } catch(PDOException $e) {
     $utilisateurs = [];
-    $message = "Erreur lors du chargement des utilisateurs : " . $e->getMessage();
+    error_log('[PharmaGeo] Échec chargement utilisateurs.'); $message = "Erreur lors du chargement des utilisateurs.";
     $message_type = "danger";
 }
 
@@ -1333,17 +1340,9 @@ $page_title = 'Gestion des utilisateurs - Administration PharmaGeo';
                                                 <i class="fas fa-eye"></i>
                                             </a>
                                             <?php if ($user['Statut'] === 'suspendu'): ?>
-                                                <a href="<?php echo BASE_URL; ?>admin/utilisateurs.php?action=activer&id=<?php echo $user['Id_utilisateur']; ?>&role=<?php echo $filtre_role; ?>&statut=<?php echo $filtre_statut; ?>&search=<?php echo urlencode($search); ?>&page=<?php echo $pagination['page']; ?>" 
-                                                   class="btn-action-sm btn-activate"
-                                                   onclick="return confirm('Activer cet utilisateur ?')">
-                                                    <i class="fas fa-check"></i> Activer
-                                                </a>
+                                                <form method="POST" class="d-inline" onsubmit="return confirm('Activer cet utilisateur ?')"><?php echo csrf_champ(); ?><input type="hidden" name="action" value="activer"><input type="hidden" name="id" value="<?php echo (int)$user['Id_utilisateur']; ?>"><input type="hidden" name="role_filtre" value="<?php echo htmlspecialchars($filtre_role); ?>"><input type="hidden" name="statut" value="<?php echo htmlspecialchars($filtre_statut); ?>"><input type="hidden" name="search" value="<?php echo htmlspecialchars($search, ENT_QUOTES); ?>"><button class="btn-action-sm btn-activate" type="submit"><i class="fas fa-check"></i> Activer</button></form>
                                             <?php elseif ($user['Statut'] === 'actif' && !$isCurrentUser): ?>
-                                                <a href="<?php echo BASE_URL; ?>admin/utilisateurs.php?action=suspendre&id=<?php echo $user['Id_utilisateur']; ?>&role=<?php echo $filtre_role; ?>&statut=<?php echo $filtre_statut; ?>&search=<?php echo urlencode($search); ?>&page=<?php echo $pagination['page']; ?>" 
-                                                   class="btn-action-sm btn-suspend"
-                                                   onclick="return confirm('Suspendre cet utilisateur ?')">
-                                                    <i class="fas fa-pause"></i> Suspendre
-                                                </a>
+                                                <form method="POST" class="d-inline" onsubmit="return confirm('Suspendre cet utilisateur ?')"><?php echo csrf_champ(); ?><input type="hidden" name="action" value="suspendre"><input type="hidden" name="id" value="<?php echo (int)$user['Id_utilisateur']; ?>"><input type="hidden" name="role_filtre" value="<?php echo htmlspecialchars($filtre_role); ?>"><input type="hidden" name="statut" value="<?php echo htmlspecialchars($filtre_statut); ?>"><input type="hidden" name="search" value="<?php echo htmlspecialchars($search, ENT_QUOTES); ?>"><button class="btn-action-sm btn-suspend" type="submit"><i class="fas fa-pause"></i> Suspendre</button></form>
                                             <?php endif; ?>
 
                                             <?php if (!$isCurrentUser): ?>
@@ -1353,31 +1352,18 @@ $page_title = 'Gestion des utilisateurs - Administration PharmaGeo';
                                                     </button>
                                                     <ul class="dropdown-menu dropdown-role-menu">
                                                         <li>
-                                                            <a class="dropdown-item <?php echo $user['Role'] === 'patient' ? 'active' : ''; ?>" 
-                                                               href="<?php echo BASE_URL; ?>admin/utilisateurs.php?action=changer_role&id=<?php echo $user['Id_utilisateur']; ?>&role=patient&role_filtre=<?php echo $filtre_role; ?>&statut=<?php echo $filtre_statut; ?>&search=<?php echo urlencode($search); ?>&page=<?php echo $pagination['page']; ?>">
-                                                                <i class="fas fa-user"></i> Patient
-                                                            </a>
+                                                            <form method="POST"><?php echo csrf_champ(); ?><input type="hidden" name="action" value="changer_role"><input type="hidden" name="id" value="<?php echo (int)$user['Id_utilisateur']; ?>"><input type="hidden" name="role" value="patient"><input type="hidden" name="role_filtre" value="<?php echo htmlspecialchars($filtre_role); ?>"><input type="hidden" name="statut" value="<?php echo htmlspecialchars($filtre_statut); ?>"><input type="hidden" name="search" value="<?php echo htmlspecialchars($search, ENT_QUOTES); ?>"><button class="dropdown-item <?php echo $user['Role'] === 'patient' ? 'active' : ''; ?>" type="submit"><i class="fas fa-user"></i> Patient</button></form>
                                                         </li>
                                                         <li>
-                                                            <a class="dropdown-item <?php echo $user['Role'] === 'pharmacien' ? 'active' : ''; ?>" 
-                                                               href="<?php echo BASE_URL; ?>admin/utilisateurs.php?action=changer_role&id=<?php echo $user['Id_utilisateur']; ?>&role=pharmacien&role_filtre=<?php echo $filtre_role; ?>&statut=<?php echo $filtre_statut; ?>&search=<?php echo urlencode($search); ?>&page=<?php echo $pagination['page']; ?>">
-                                                                <i class="fas fa-user-md"></i> Pharmacien
-                                                            </a>
+                                                            <form method="POST"><?php echo csrf_champ(); ?><input type="hidden" name="action" value="changer_role"><input type="hidden" name="id" value="<?php echo (int)$user['Id_utilisateur']; ?>"><input type="hidden" name="role" value="pharmacien"><input type="hidden" name="role_filtre" value="<?php echo htmlspecialchars($filtre_role); ?>"><input type="hidden" name="statut" value="<?php echo htmlspecialchars($filtre_statut); ?>"><input type="hidden" name="search" value="<?php echo htmlspecialchars($search, ENT_QUOTES); ?>"><button class="dropdown-item <?php echo $user['Role'] === 'pharmacien' ? 'active' : ''; ?>" type="submit"><i class="fas fa-user-md"></i> Pharmacien</button></form>
                                                         </li>
                                                         <li>
-                                                            <a class="dropdown-item <?php echo $user['Role'] === 'administrateur' ? 'active' : ''; ?>" 
-                                                               href="<?php echo BASE_URL; ?>admin/utilisateurs.php?action=changer_role&id=<?php echo $user['Id_utilisateur']; ?>&role=administrateur&role_filtre=<?php echo $filtre_role; ?>&statut=<?php echo $filtre_statut; ?>&search=<?php echo urlencode($search); ?>&page=<?php echo $pagination['page']; ?>">
-                                                                <i class="fas fa-crown"></i> Administrateur
-                                                            </a>
+                                                            <form method="POST"><?php echo csrf_champ(); ?><input type="hidden" name="action" value="changer_role"><input type="hidden" name="id" value="<?php echo (int)$user['Id_utilisateur']; ?>"><input type="hidden" name="role" value="administrateur"><input type="hidden" name="role_filtre" value="<?php echo htmlspecialchars($filtre_role); ?>"><input type="hidden" name="statut" value="<?php echo htmlspecialchars($filtre_statut); ?>"><input type="hidden" name="search" value="<?php echo htmlspecialchars($search, ENT_QUOTES); ?>"><button class="dropdown-item <?php echo $user['Role'] === 'administrateur' ? 'active' : ''; ?>" type="submit"><i class="fas fa-crown"></i> Administrateur</button></form>
                                                         </li>
                                                     </ul>
                                                 </div>
 
-                                                <a href="<?php echo BASE_URL; ?>admin/utilisateurs.php?action=supprimer&id=<?php echo $user['Id_utilisateur']; ?>&role=<?php echo $filtre_role; ?>&statut=<?php echo $filtre_statut; ?>&search=<?php echo urlencode($search); ?>&page=<?php echo $pagination['page']; ?>" 
-                                                   class="btn-action-sm btn-delete"
-                                                   onclick="return confirm('Supprimer définitivement cet utilisateur ? Cette action est irréversible.')">
-                                                    <i class="fas fa-trash"></i>
-                                                </a>
+                                                <form method="POST" class="d-inline" onsubmit="return confirm('Supprimer définitivement cet utilisateur ? Cette action est irréversible.')"><?php echo csrf_champ(); ?><input type="hidden" name="action" value="supprimer"><input type="hidden" name="id" value="<?php echo (int)$user['Id_utilisateur']; ?>"><input type="hidden" name="role_filtre" value="<?php echo htmlspecialchars($filtre_role); ?>"><input type="hidden" name="statut" value="<?php echo htmlspecialchars($filtre_statut); ?>"><input type="hidden" name="search" value="<?php echo htmlspecialchars($search, ENT_QUOTES); ?>"><button class="btn-action-sm btn-delete" type="submit" aria-label="Supprimer l'utilisateur"><i class="fas fa-trash"></i></button></form>
                                             <?php endif; ?>
                                         </div>
                                     </td>

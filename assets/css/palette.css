@@ -545,3 +545,20 @@ body {
         height: 46px;
     }
 }
+
+/* La plateforme n'affiche pas de soulignement sur ses liens, y compris dans
+   les états hover/focus/visited et sur les liens présentés comme des boutons. */
+a,
+a:link,
+a:visited,
+a:hover,
+a:focus,
+a:active {
+    text-decoration: none !important;
+}
+
+u,
+ins,
+.text-decoration-underline {
+    text-decoration: none !important;
+}

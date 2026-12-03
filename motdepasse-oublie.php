@@ -20,7 +20,17 @@ $emailValue = '';
 
 // ===== TRAITEMENT DU FORMULAIRE =====
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!csrf_token_valide()) { http_response_code(403); exit('Formulaire expiré. Rechargez la page puis réessayez.'); }
     $emailValue = cleanInput($_POST['email'] ?? '');
+    $requestIp = (string)($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+    $emailRateKey = 'password-reset:' . $requestIp . ':' . strtolower($emailValue);
+    $ipRateKey = 'password-reset-ip:' . $requestIp;
+    if (!auth_limiter_fichier($emailRateKey, 6, 900) || !auth_limiter_fichier($ipRateKey, 30, 900)) {
+        header('Retry-After: 900');
+        $info = 'Si un compte existe avec cette adresse email, un lien de réinitialisation a été envoyé.';
+    } else {
+        auth_limiter_fichier($emailRateKey, 6, 900, true);
+        auth_limiter_fichier($ipRateKey, 30, 900, true);
 
     if (!filter_var($emailValue, FILTER_VALIDATE_EMAIL)) {
         $error = 'Veuillez saisir une adresse email valide.';
@@ -62,16 +72,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $sent = sendMail($user['Email'], $subject, $message);
 
                 if ($sent) {
-                    $success = 'Un email de réinitialisation vient d\'être envoyé à <strong>' . htmlspecialchars($user['Email']) . '</strong>. Consultez votre boîte mail.';
+                    $success = 'Si un compte existe avec cette adresse email, un lien de réinitialisation a été envoyé.';
                 } else {
-                    // SMTP désactivé (mode démo) ou échec d'envoi : afficher le lien à l'écran
-                    $success = 'Environnement de démonstration (SMTP désactivé ou erreur d\'envoi) : voici directement votre lien de réinitialisation <strong>(valable 1 heure)</strong> :';
-                    $success_link = $link;
+                    if (MAIL_ENABLE) error_log('[PharmaGeo] Échec d’envoi du message de réinitialisation.');
+                    if (!empty($pharmaLocalDev) && !MAIL_ENABLE) {
+                        $success = 'Mode de développement local : lien de réinitialisation (valable une heure) :';
+                        $success_link = $link;
+                    } else {
+                        $success = 'Si un compte existe avec cette adresse email, un lien de réinitialisation a été envoyé.';
+                    }
                 }
             }
         } catch (PDOException $e) {
             $error = 'Erreur lors du traitement de la demande. Veuillez réessayer.';
         }
+    }
     }
 }
 ?>
@@ -507,7 +522,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             text-decoration: none;
             transition: color 0.25s var(--ease);
         }
-        .auth-links a:hover { color: var(--primary-green-dark); text-decoration: underline; }
+        .auth-links a:hover { color: var(--primary-green-dark); }
         .auth-links .forgot-link { color: var(--primary-orange); }
         .auth-links .forgot-link:hover { color: var(--primary-orange-dark); }
 
@@ -622,6 +637,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
                 <?php else: ?>
                     <form method="POST" class="form-modern" id="forgotForm" novalidate>
+                        <?php echo csrf_champ(); ?>
                         <div class="mb-3">
                             <label for="email" class="form-label">Adresse email</label>
                             <div class="input-group">

@@ -6,6 +6,7 @@
 // ============================================================
 require_once __DIR__ . '/../includes/bootstrap.php';
 require_once __DIR__ . '/../includes/pagination.php';
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !csrf_token_valide()) { http_response_code(403); exit('Jeton de sécurité invalide. Rechargez la page.'); }
 
 // ===== VÉRIFICATION ADMIN =====
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'administrateur') {
@@ -58,7 +59,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             $message_type = "success";
             
         } catch(PDOException $e) {
-            $message = "Erreur lors de l'ajout : " . $e->getMessage();
+            error_log('[PharmaGeo] Échec ajout catégorie.'); $message = "Erreur lors de l'ajout de la catégorie.";
             $message_type = "danger";
         }
     } else {
@@ -114,7 +115,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             $message_type = "success";
             
         } catch(PDOException $e) {
-            $message = "Erreur lors de la modification : " . $e->getMessage();
+            error_log('[PharmaGeo] Échec modification catégorie.'); $message = "Erreur lors de la modification de la catégorie.";
             $message_type = "danger";
         }
     } else {
@@ -124,8 +125,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 }
 
 // ===== SUPPRESSION D'UNE CATÉGORIE =====
-if (isset($_GET['action']) && $_GET['action'] === 'supprimer' && isset($_GET['id'])) {
-    $id = (int)$_GET['id'];
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'supprimer' && isset($_POST['id'])) {
+    $id = (int)$_POST['id'];
     try {
         // Vérifier si la catégorie est utilisée par des médicaments
         $check = $pdo->prepare("SELECT COUNT(*) as total FROM medicament WHERE Id_categorie = :id");
@@ -152,7 +153,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'supprimer' && isset($_GET['id
             $message_type = "danger";
         }
     } catch(PDOException $e) {
-        $message = "Erreur lors de la suppression : " . $e->getMessage();
+        error_log('[PharmaGeo] Échec suppression catégorie.'); $message = "Erreur lors de la suppression de la catégorie.";
         $message_type = "danger";
     }
 }
@@ -179,7 +180,7 @@ try {
 } catch(PDOException $e) {
     $categories = [];
     $stats = ['total' => 0, 'avec_medicaments' => 0, 'sans_medicaments' => 0];
-    $message = "Erreur lors du chargement des données : " . $e->getMessage();
+    error_log('[PharmaGeo] Échec chargement catégories.'); $message = "Erreur lors du chargement des données.";
     $message_type = "danger";
 }
 
@@ -1020,11 +1021,7 @@ $page_title = 'Gestion des catégories - Administration PharmaGeo';
                                                class="btn-action-sm btn-edit" data-bs-toggle="modal" data-bs-target="#editModal<?php echo $cat['Id_categorie']; ?>">
                                                 <i class="fas fa-edit"></i>
                                             </a>
-                                            <a href="<?php echo BASE_URL; ?>admin/categories.php?action=supprimer&id=<?php echo $cat['Id_categorie']; ?>" 
-                                               class="btn-action-sm btn-delete"
-                                               onclick="return confirmDelete(<?php echo $cat['Id_categorie']; ?>, '<?php echo addslashes($cat['Libelle']); ?>', <?php echo $cat['total_medicaments']; ?>)">
-                                                <i class="fas fa-trash"></i>
-                                            </a>
+                                            <form method="POST" class="d-inline" onsubmit="return confirm('Supprimer cette catégorie ?')"><?php echo csrf_champ(); ?><input type="hidden" name="action" value="supprimer"><input type="hidden" name="id" value="<?php echo (int)$cat['Id_categorie']; ?>"><button class="btn-action-sm btn-delete" type="submit"><i class="fas fa-trash"></i></button></form>
                                         </div>
                                     </td>
                                 </tr>
@@ -1060,6 +1057,7 @@ $page_title = 'Gestion des catégories - Administration PharmaGeo';
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <form method="POST" class="p-4">
+                    <?php echo csrf_champ(); ?>
                     <input type="hidden" name="action" value="ajouter">
                     
                     <div class="form-group mb-3">
@@ -1097,6 +1095,7 @@ $page_title = 'Gestion des catégories - Administration PharmaGeo';
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <form method="POST" class="p-4">
+                    <?php echo csrf_champ(); ?>
                     <input type="hidden" name="action" value="modifier">
                     <input type="hidden" name="id_categorie" value="<?php echo $cat['Id_categorie']; ?>">
                     
@@ -1158,40 +1157,6 @@ $page_title = 'Gestion des catégories - Administration PharmaGeo';
                     document.body.style.overflow = '';
                 }
             });
-
-            // ===== CONFIRMATION SUPPRESSION =====
-            window.confirmDelete = function(id, libelle, totalMedicaments) {
-                event.preventDefault();
-                
-                let message = `Voulez-vous vraiment supprimer la catégorie "${libelle}" ?`;
-                if (totalMedicaments > 0) {
-                    message = `⚠️ Cette catégorie contient ${totalMedicaments} médicament(s). Elle ne peut pas être supprimée.`;
-                    Swal.fire({
-                        title: '⚠️ Suppression impossible',
-                        text: message,
-                        icon: 'warning',
-                        confirmButtonColor: '#64748B',
-                        confirmButtonText: 'OK'
-                    });
-                    return false;
-                }
-                
-                Swal.fire({
-                    title: '⚠️ Supprimer la catégorie',
-                    text: message + ' Cette action est irréversible.',
-                    icon: 'warning',
-                    showCancelButton: true,
-                    confirmButtonColor: '#DC2626',
-                    cancelButtonColor: '#64748B',
-                    confirmButtonText: 'Oui, supprimer',
-                    cancelButtonText: 'Annuler'
-                }).then((result) => {
-                    if (result.isConfirmed) {
-                        window.location.href = `<?php echo BASE_URL; ?>admin/categories.php?action=supprimer&id=${id}`;
-                    }
-                });
-                return false;
-            };
 
             // ===== KEYBOARD SHORTCUTS =====
             document.addEventListener('keydown', function(e) {

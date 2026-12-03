@@ -6,6 +6,7 @@
 // ============================================================
 
 require_once __DIR__ . '/../includes/bootstrap.php';
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !csrf_token_valide()) { http_response_code(403); exit('Jeton de sécurité invalide. Rechargez la page.'); }
 require_once __DIR__ . '/../includes/pagination.php';
 
 // ===== MESSAGE FLASH (PRG) : stoque le message puis redirige vers une URL propre ====
@@ -199,7 +200,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             $message_type = "success";
             
         } catch(PDOException $e) {
-            $message = "Erreur lors de l'ajout : " . $e->getMessage();
+            error_log('[PharmaGeo] Échec d’ajout de stock.');
+            $message = "Erreur lors de l'ajout du médicament.";
             $message_type = "danger";
         }
     } else {
@@ -222,9 +224,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     if (empty($errors)) {
         try {
             // Récupérer l'ancienne quantité
-            $old = $pdo->prepare("SELECT Quantite FROM stock WHERE Id_stock = :id");
-            $old->execute([':id' => $id_stock]);
-            $ancienne_quantite = $old->fetch()['Quantite'] ?? 0;
+            $old = $pdo->prepare("SELECT Quantite FROM stock WHERE Id_stock = :id AND Id_pharmacie = :pharmacie");
+            $old->execute([':id' => $id_stock, ':pharmacie' => $pharmacie_id]);
+            $oldRow = $old->fetch();
+            if (!$oldRow) { http_response_code(404); exit('Stock introuvable pour cette pharmacie.'); }
+            $ancienne_quantite = $oldRow['Quantite'];
             
             // Déterminer le statut
             $statut = 'disponible';
@@ -238,14 +242,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                 UPDATE stock 
                 SET Quantite = :quantite, Prix = :prix, Seuil_alerte = :seuil, Statut = :statut,
                     Date_mise_a_jour = NOW()
-                WHERE Id_stock = :id
+                WHERE Id_stock = :id AND Id_pharmacie = :pharmacie
             ");
             $stmt->execute([
                 ':quantite' => $quantite,
                 ':prix' => $prix,
                 ':seuil' => $seuil_alerte,
                 ':statut' => $statut,
-                ':id' => $id_stock
+                ':id' => $id_stock,
+                ':pharmacie' => $pharmacie_id
             ]);
             
             // Historique du stock
@@ -264,7 +269,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             $message_type = "success";
             
         } catch(PDOException $e) {
-            $message = "Erreur lors de la mise à jour : " . $e->getMessage();
+            error_log('[PharmaGeo] Échec de modification de stock.');
+            $message = "Erreur lors de la mise à jour du stock.";
             $message_type = "danger";
         }
     } else {
@@ -274,9 +280,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 }
 
 // ===== SUPPRESSION D'UN STOCK =====
-if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['action']) && $_GET['action'] === 'supprimer' && isset($_GET['id'])) {
-    $id = (int)$_GET['id'];
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && csrf_token_valide() && isset($_POST['action'], $_POST['id']) && $_POST['action'] === 'supprimer') {
+    $id = (int)$_POST['id'];
     try {
+        $owner = $pdo->prepare("SELECT 1 FROM stock WHERE Id_stock = :id AND Id_pharmacie = :pharmacie");
+        $owner->execute([':id' => $id, ':pharmacie' => $pharmacie_id]);
+        if (!$owner->fetchColumn()) { http_response_code(404); exit('Stock introuvable pour cette pharmacie.'); }
         // Vérifier si le stock a des réservations
         $check = $pdo->prepare("SELECT COUNT(*) as total FROM reservation WHERE Id_stock = :id");
         $check->execute([':id' => $id]);
@@ -284,8 +293,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['action']) && $_GET['act
             $message = "Ce stock a des réservations associées et ne peut pas être supprimé.";
             $message_type = "warning";
         } else {
-            $stmt = $pdo->prepare("DELETE FROM stock WHERE Id_stock = :id");
-            $stmt->execute([':id' => $id]);
+            $stmt = $pdo->prepare("DELETE FROM stock WHERE Id_stock = :id AND Id_pharmacie = :pharmacie");
+            $stmt->execute([':id' => $id, ':pharmacie' => $pharmacie_id]);
             
             $log = $pdo->prepare("
                 INSERT INTO log (Action, Adresse_ip, Navigateur, Resultat, Id_utilisateur)
@@ -302,16 +311,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['action']) && $_GET['act
             $message_type = "danger";
         }
     } catch(PDOException $e) {
-        $message = "Erreur lors de la suppression : " . $e->getMessage();
+        error_log('[PharmaGeo] Échec de suppression de stock.');
+        $message = "Erreur lors de la suppression du stock.";
         $message_type = "danger";
     }
 }
 
 // ===== SUSPENSION / RÉACTIVATION D'UN STOCK =====
-if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['action']) && in_array($_GET['action'], ['suspendre', 'reactiver']) && isset($_GET['id'])) {
-    $id = (int)$_GET['id'];
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && csrf_token_valide() && isset($_POST['action'], $_POST['id']) && in_array($_POST['action'], ['suspendre', 'reactiver'], true)) {
+    $id = (int)$_POST['id'];
     try {
-        if ($_GET['action'] === 'suspendre') {
+        if ($_POST['action'] === 'suspendre') {
             // Vérifier que le stock appartient bien à cette pharmacie
             $check = $pdo->prepare("
                 SELECT s.Id_stock, s.Statut, s.Quantite, s.Id_medicament, m.Nom_commercial
@@ -415,7 +425,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['action']) && in_array($
             }
         }
     } catch(PDOException $e) {
-        $message = "Erreur lors de la modification du statut : " . $e->getMessage();
+        error_log('[PharmaGeo] Échec de modification de statut de stock.');
+        $message = "Erreur lors de la modification du statut.";
         $message_type = "danger";
     }
 }
@@ -1519,21 +1530,21 @@ $page_title = 'Mes médicaments - PharmaGeo';
                                                 <i class="fas fa-edit"></i>
                                             </a>
                                             <?php if ($med['Statut'] === 'desactive'): ?>
-                                                <a href="<?php echo BASE_URL; ?>pharmacien/medicaments.php?action=reactiver&id=<?php echo $med['Id_stock']; ?>" 
+                                                <a href="#">
                                                    class="btn-action-sm btn-view"
                                                    onclick="return confirmReactivate(<?php echo $med['Id_stock']; ?>, '<?php echo addslashes($med['Nom_commercial']); ?>')"
                                                    title="Réactiver ce médicament (le rendre visible pour les patients)">
                                                     <i class="fas fa-play"></i>
                                                 </a>
                                             <?php else: ?>
-                                                <a href="<?php echo BASE_URL; ?>pharmacien/medicaments.php?action=suspendre&id=<?php echo $med['Id_stock']; ?>" 
+                                                <a href="#">
                                                    class="btn-action-sm btn-suspend"
                                                    onclick="return confirmSuspend(<?php echo $med['Id_stock']; ?>, '<?php echo addslashes($med['Nom_commercial']); ?>')"
                                                    title="Suspendre ce médicament (le masquer pour les patients de cette pharmacie)">
                                                     <i class="fas fa-pause"></i>
                                                 </a>
                                             <?php endif; ?>
-                                            <a href="<?php echo BASE_URL; ?>pharmacien/medicaments.php?action=supprimer&id=<?php echo $med['Id_stock']; ?>" 
+                                            <a href="#">
                                                class="btn-action-sm btn-delete"
                                                onclick="return confirmDelete(<?php echo $med['Id_stock']; ?>, '<?php echo addslashes($med['Nom_commercial']); ?>', <?php echo $med['reservations_attente']; ?>)"
                                                title="Supprimer du stock">
@@ -1576,6 +1587,7 @@ $page_title = 'Mes médicaments - PharmaGeo';
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <form method="POST" class="p-4 form-modern">
+                    <?php echo csrf_champ(); ?>
                     <input type="hidden" name="action" value="ajouter">
                     
                     <div class="form-group">
@@ -1728,6 +1740,7 @@ $page_title = 'Mes médicaments - PharmaGeo';
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <form method="POST" class="p-4 form-modern">
+                    <?php echo csrf_champ(); ?>
                     <input type="hidden" name="action" value="modifier">
                     <input type="hidden" name="id_stock" value="<?php echo $med['Id_stock']; ?>">
                     
@@ -1794,6 +1807,20 @@ $page_title = 'Mes médicaments - PharmaGeo';
                 }
             });
 
+            const stockCsrfToken = <?php echo json_encode(csrf_token(), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
+            async function submitStockAction(action, id) {
+                const response = await fetch(window.location.pathname, {
+                    method: 'POST', credentials: 'same-origin',
+                    headers: {'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8', 'X-CSRF-Token': stockCsrfToken},
+                    body: new URLSearchParams({action: action, id: String(id)})
+                });
+                if (!response.ok) throw new Error('La mise à jour a échoué. Rechargez la page puis réessayez.');
+                const html = await response.text();
+                const alertNode = new DOMParser().parseFromString(html, 'text/html').querySelector('.alert');
+                await Swal.fire('Stock', alertNode ? alertNode.textContent.trim() : 'Action effectuée.', 'success');
+                window.location.reload();
+            }
+
             // ===== CONFIRMATION SUPPRESSION =====
             window.confirmDelete = function(id, nom, reservations) {
                 event.preventDefault();
@@ -1821,7 +1848,7 @@ $page_title = 'Mes médicaments - PharmaGeo';
                     cancelButtonText: 'Annuler'
                 }).then((result) => {
                     if (result.isConfirmed) {
-                        window.location.href = `<?php echo BASE_URL; ?>pharmacien/medicaments.php?action=supprimer&id=${id}`;
+                        submitStockAction('supprimer', id).catch(function(e){Swal.fire('Erreur', e.message, 'error');});
                     }
                 });
                 return false;
@@ -1841,7 +1868,7 @@ $page_title = 'Mes médicaments - PharmaGeo';
                     cancelButtonText: 'Annuler'
                 }).then((result) => {
                     if (result.isConfirmed) {
-                        window.location.href = `<?php echo BASE_URL; ?>pharmacien/medicaments.php?action=suspendre&id=${id}`;
+                        submitStockAction('suspendre', id).catch(function(e){Swal.fire('Erreur', e.message, 'error');});
                     }
                 });
                 return false;
@@ -1860,7 +1887,7 @@ $page_title = 'Mes médicaments - PharmaGeo';
                     cancelButtonText: 'Annuler'
                 }).then((result) => {
                     if (result.isConfirmed) {
-                        window.location.href = `<?php echo BASE_URL; ?>pharmacien/medicaments.php?action=reactiver&id=${id}`;
+                        submitStockAction('reactiver', id).catch(function(e){Swal.fire('Erreur', e.message, 'error');});
                     }
                 });
                 return false;

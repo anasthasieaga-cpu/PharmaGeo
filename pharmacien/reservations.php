@@ -7,6 +7,7 @@
 
 require_once __DIR__ . '/../includes/bootstrap.php';
 require_once __DIR__ . '/../includes/pagination.php';
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !csrf_token_valide()) { http_response_code(403); exit('Jeton de sécurité invalide. Rechargez la page.'); }
 
 // ===== VÉRIFICATION PHARMACIEN =====
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'pharmacien') {
@@ -44,7 +45,7 @@ try {
     }
 
 } catch(PDOException $e) {
-    die("Erreur : " . $e->getMessage());
+    error_log('[PharmaGeo] Échec chargement du profil pharmacien pour les réservations.'); http_response_code(503); exit('Service temporairement indisponible.');
 }
 
 // ===== TRAITEMENT DES ACTIONS =====
@@ -52,9 +53,9 @@ $message = '';
 $message_type = '';
 
 // ===== CHANGEMENT DE STATUT D'UNE RÉSERVATION =====
-if (isset($_GET['action']) && isset($_GET['id']) && isset($_GET['statut'])) {
-    $id = (int)$_GET['id'];
-    $statut = $_GET['statut'];
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'changer' && isset($_POST['id'], $_POST['statut'])) {
+    $id = (int)$_POST['id'];
+    $statut = $_POST['statut'];
     
     $statuts_valides = ['confirmee', 'refusee', 'retiree'];
     
@@ -63,8 +64,9 @@ if (isset($_GET['action']) && isset($_GET['id']) && isset($_GET['statut'])) {
         $message_type = "danger";
     } else {
         try {
-            $stmt = $pdo->prepare("UPDATE reservation SET Statut = :statut WHERE Id_reservation = :id");
-            $stmt->execute([':statut' => $statut, ':id' => $id]);
+            $stmt = $pdo->prepare("UPDATE reservation r JOIN stock s ON r.Id_stock = s.Id_stock SET r.Statut = :statut WHERE r.Id_reservation = :id AND s.Id_pharmacie = :pharmacie");
+            $stmt->execute([':statut' => $statut, ':id' => $id, ':pharmacie' => $pharmacie_id]);
+            if ($stmt->rowCount() < 1) { http_response_code(404); exit('Réservation introuvable pour cette pharmacie.'); }
             
             // Journalisation
             $log = $pdo->prepare("
@@ -89,18 +91,19 @@ if (isset($_GET['action']) && isset($_GET['id']) && isset($_GET['statut'])) {
             $message_type = "success";
             
         } catch(PDOException $e) {
-            $message = "Erreur lors du changement de statut : " . $e->getMessage();
+            error_log('[PharmaGeo] Échec changement statut réservation pharmacien.'); $message = "Erreur lors du changement de statut.";
             $message_type = "danger";
         }
     }
 }
 
 // ===== ANNULATION D'UNE RÉSERVATION =====
-if (isset($_GET['action']) && $_GET['action'] === 'annuler' && isset($_GET['id'])) {
-    $id = (int)$_GET['id'];
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'annuler' && isset($_POST['id'])) {
+    $id = (int)$_POST['id'];
     try {
-        $stmt = $pdo->prepare("UPDATE reservation SET Statut = 'annulee' WHERE Id_reservation = :id");
-        $stmt->execute([':id' => $id]);
+        $stmt = $pdo->prepare("UPDATE reservation r JOIN stock s ON r.Id_stock = s.Id_stock SET r.Statut = 'annulee' WHERE r.Id_reservation = :id AND s.Id_pharmacie = :pharmacie");
+        $stmt->execute([':id' => $id, ':pharmacie' => $pharmacie_id]);
+        if ($stmt->rowCount() < 1) { http_response_code(404); exit('Réservation introuvable pour cette pharmacie.'); }
         
         $log = $pdo->prepare("
             INSERT INTO log (Action, Adresse_ip, Navigateur, Resultat, Id_utilisateur)
@@ -117,17 +120,18 @@ if (isset($_GET['action']) && $_GET['action'] === 'annuler' && isset($_GET['id']
         $message_type = "success";
         
     } catch(PDOException $e) {
-        $message = "Erreur lors de l'annulation : " . $e->getMessage();
+        error_log('[PharmaGeo] Échec annulation réservation pharmacien.'); $message = "Erreur lors de l'annulation.";
         $message_type = "danger";
     }
 }
 
 // ===== SUPPRESSION D'UNE RÉSERVATION =====
-if (isset($_GET['action']) && $_GET['action'] === 'supprimer' && isset($_GET['id'])) {
-    $id = (int)$_GET['id'];
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'supprimer' && isset($_POST['id'])) {
+    $id = (int)$_POST['id'];
     try {
-        $stmt = $pdo->prepare("DELETE FROM reservation WHERE Id_reservation = :id");
-        $stmt->execute([':id' => $id]);
+        $stmt = $pdo->prepare("DELETE r FROM reservation r JOIN stock s ON r.Id_stock = s.Id_stock WHERE r.Id_reservation = :id AND s.Id_pharmacie = :pharmacie");
+        $stmt->execute([':id' => $id, ':pharmacie' => $pharmacie_id]);
+        if ($stmt->rowCount() < 1) { http_response_code(404); exit('Réservation introuvable pour cette pharmacie.'); }
         
         $log = $pdo->prepare("
             INSERT INTO log (Action, Adresse_ip, Navigateur, Resultat, Id_utilisateur)
@@ -144,7 +148,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'supprimer' && isset($_GET['id
         $message_type = "danger";
         
     } catch(PDOException $e) {
-        $message = "Erreur lors de la suppression : " . $e->getMessage();
+        error_log('[PharmaGeo] Échec suppression réservation pharmacien.'); $message = "Erreur lors de la suppression.";
         $message_type = "danger";
     }
 }
@@ -277,7 +281,7 @@ try {
         'total' => 0, 'en_attente' => 0, 'confirmees' => 0, 
         'refusees' => 0, 'retirees' => 0, 'annulees' => 0
     ];
-    $message = "Erreur lors du chargement des données : " . $e->getMessage();
+    error_log('[PharmaGeo] Échec chargement réservations pharmacien.'); $message = "Erreur lors du chargement des données.";
     $message_type = "danger";
 }
 
@@ -1175,34 +1179,14 @@ $page_title = 'Gestion des réservations - PharmaGeo';
                                     <td class="text-end">
                                         <div class="d-flex gap-1 justify-content-end flex-wrap">
                                             <?php if ($r['Statut'] === 'en_attente'): ?>
-                                                <a href="<?php echo BASE_URL; ?>pharmacien/reservations.php?action=changer&id=<?php echo $r['Id_reservation']; ?>&statut=confirmee&statut_filtre=<?php echo $filtre_statut; ?>&date=<?php echo $filtre_date; ?>&search=<?php echo urlencode($search); ?>&page=<?php echo $pagination['page']; ?>" 
-                                                   class="btn-action-sm btn-confirm"
-                                                   title="Confirmer la réservation et réserver les médicaments du stock"
-                                                   onclick="return confirm('Confirmer cette réservation ?')">
-                                                    <i class="fas fa-check"></i> Confirmer
-                                                </a>
-                                                <a href="<?php echo BASE_URL; ?>pharmacien/reservations.php?action=changer&id=<?php echo $r['Id_reservation']; ?>&statut=refusee&statut_filtre=<?php echo $filtre_statut; ?>&date=<?php echo $filtre_date; ?>&search=<?php echo urlencode($search); ?>&page=<?php echo $pagination['page']; ?>" 
-                                                   class="btn-action-sm btn-refuse"
-                                                   title="Refuser la réservation et libérer les médicaments du stock"
-                                                   onclick="return confirm('Refuser cette réservation ?')">
-                                                    <i class="fas fa-times"></i> Refuser
-                                                </a>
+                                                <form method="POST" class="d-inline" onsubmit="return confirm('Confirmer cette réservation ?')"><?php echo csrf_champ(); ?><input type="hidden" name="action" value="changer"><input type="hidden" name="id" value="<?php echo (int)$r['Id_reservation']; ?>"><input type="hidden" name="statut" value="confirmee"><button class="btn-action-sm btn-confirm" type="submit" title="Confirmer la réservation et réserver les médicaments du stock"><i class="fas fa-check"></i> Confirmer</button></form>
+                                                <form method="POST" class="d-inline" onsubmit="return confirm('Refuser cette réservation ?')"><?php echo csrf_champ(); ?><input type="hidden" name="action" value="changer"><input type="hidden" name="id" value="<?php echo (int)$r['Id_reservation']; ?>"><input type="hidden" name="statut" value="refusee"><button class="btn-action-sm btn-refuse" type="submit" title="Refuser la réservation et libérer les médicaments du stock"><i class="fas fa-times"></i> Refuser</button></form>
                                             <?php elseif ($r['Statut'] === 'confirmee'): ?>
-                                                <a href="<?php echo BASE_URL; ?>pharmacien/reservations.php?action=changer&id=<?php echo $r['Id_reservation']; ?>&statut=retiree&statut_filtre=<?php echo $filtre_statut; ?>&date=<?php echo $filtre_date; ?>&search=<?php echo urlencode($search); ?>&page=<?php echo $pagination['page']; ?>" 
-                                                   class="btn-action-sm btn-retire"
-                                                   title="Marquer la réservation comme retirée par le patient"
-                                                   onclick="return confirm('Marquer cette réservation comme retirée ?')">
-                                                    <i class="fas fa-shopping-bag"></i> Retirée
-                                                </a>
+                                                <form method="POST" class="d-inline" onsubmit="return confirm('Marquer cette réservation comme retirée ?')"><?php echo csrf_champ(); ?><input type="hidden" name="action" value="changer"><input type="hidden" name="id" value="<?php echo (int)$r['Id_reservation']; ?>"><input type="hidden" name="statut" value="retiree"><button class="btn-action-sm btn-retire" type="submit" title="Marquer la réservation comme retirée par le patient"><i class="fas fa-shopping-bag"></i> Retirée</button></form>
                                             <?php endif; ?>
                                             
                                             <?php if ($r['Statut'] !== 'en_attente' && $r['Statut'] !== 'confirmee'): ?>
-                                                <a href="<?php echo BASE_URL; ?>pharmacien/reservations.php?action=supprimer&id=<?php echo $r['Id_reservation']; ?>&statut_filtre=<?php echo $filtre_statut; ?>&date=<?php echo $filtre_date; ?>&search=<?php echo urlencode($search); ?>&page=<?php echo $pagination['page']; ?>" 
-                                                   class="btn-action-sm btn-delete"
-                                                   title="Supprimer définitivement cette réservation"
-                                                   onclick="return confirmDelete(<?php echo $r['Id_reservation']; ?>)">
-                                                    <i class="fas fa-trash"></i>
-                                                </a>
+                                                <form method="POST" class="d-inline" onsubmit="return confirm('Supprimer définitivement cette réservation ?')"><?php echo csrf_champ(); ?><input type="hidden" name="action" value="supprimer"><input type="hidden" name="id" value="<?php echo (int)$r['Id_reservation']; ?>"><button class="btn-action-sm btn-delete" type="submit" title="Supprimer définitivement cette réservation"><i class="fas fa-trash"></i></button></form>
                                             <?php endif; ?>
                                         </div>
                                     </td>
@@ -1251,26 +1235,6 @@ $page_title = 'Gestion des réservations - PharmaGeo';
                     document.getElementById('sidebar').classList.toggle('open');
                 }
             });
-
-            // ===== CONFIRMATION SUPPRESSION =====
-            window.confirmDelete = function(id) {
-                event.preventDefault();
-                Swal.fire({
-                    title: '⚠️ Supprimer la réservation',
-                    text: 'Cette action est irréversible. Voulez-vous vraiment supprimer cette réservation ?',
-                    icon: 'warning',
-                    showCancelButton: true,
-                    confirmButtonColor: '#64748B',
-                    cancelButtonColor: '#64748B',
-                    confirmButtonText: 'Oui, supprimer',
-                    cancelButtonText: 'Annuler'
-                }).then((result) => {
-                    if (result.isConfirmed) {
-                        window.location.href = `<?php echo BASE_URL; ?>pharmacien/reservations.php?action=supprimer&id=${id}&statut_filtre=<?php echo $filtre_statut; ?>&date=<?php echo $filtre_date; ?>&search=<?php echo urlencode($search); ?>&page=<?php echo $pagination['page']; ?>`;
-                    }
-                });
-                return false;
-            };
 
             // ===== KEYBOARD SHORTCUTS =====
             document.addEventListener('keydown', function(e) {

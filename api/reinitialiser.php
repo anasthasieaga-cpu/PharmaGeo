@@ -1,62 +1,51 @@
 <?php
-// ============================================================
-// PharmaGeo — Point d'entrée de la réinitialisation
-// ------------------------------------------------------------
-// Appelé uniquement depuis les boutons des sidebars (zones
-// admin et pharmacien), après une confirmation par saisie du
-// mot de sécurité (RESET).
-//
-//   GET ?niveau=donnees&code=RESET  → vide les données métier
-//   GET ?niveau=total&code=RESET    → vide toute la base
-//
-// Accessible uniquement aux utilisateurs connectés ayant le
-// rôle administrateur ou pharmacien.
-// ============================================================
-
+// Point d'entrée sécurisé de la réinitialisation réservée à l'administration.
 require_once __DIR__ . '/../includes/reinitialiser.php';
+header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: no-store');
 
-$role = $_SESSION['role'] ?? '';
-if (!in_array($role, ['administrateur', 'pharmacien'], true)) {
-    http_response_code(403);
-    exit('Accès refusé.');
-}
-
-$niveau = $_GET['niveau'] ?? '';
-if (!in_array($niveau, ['donnees', 'total'], true)) {
-    http_response_code(400);
-    exit('Niveau de réinitialisation invalide.');
-}
-
-$base = reinitialiser_base_url();
-$dashboard = $role === 'administrateur'
-    ? $base . 'admin/dashboard.php'
-    : $base . 'pharmacien/dashboard.php';
-
-// Confirmation obligatoire : le mot de sécurité doit correspondre
-$code = (string)($_GET['code'] ?? '');
-if (!hash_equals(REINIT_CODE_CONFIRMATION, $code)) {
-    header('Location: ' . $dashboard . '?reset=code_incorrect');
+function reinitialiser_reponse($status, $data) {
+    http_response_code($status);
+    echo json_encode($data, JSON_UNESCAPED_UNICODE);
     exit;
+}
+
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+    header('Allow: POST');
+    reinitialiser_reponse(405, ['error' => 'Méthode non autorisée.']);
+}
+if (($_SESSION['role'] ?? '') !== 'administrateur' || empty($_SESSION['user_id'])) {
+    reinitialiser_reponse(403, ['error' => 'Accès réservé à l’administration.']);
+}
+if (!csrf_token_valide()) reinitialiser_reponse(403, ['error' => 'Jeton de sécurité invalide. Rechargez la page.']);
+
+$payload = json_decode((string)file_get_contents('php://input'), true);
+if (!is_array($payload)) $payload = $_POST;
+$niveau = (string)($payload['niveau'] ?? '');
+$password = (string)($payload['password'] ?? '');
+if (!in_array($niveau, ['donnees', 'total'], true) || $password === '' || strlen($password) > 1024) {
+    reinitialiser_reponse(400, ['error' => 'Confirmation invalide.']);
 }
 
 try {
+    $stmt = $pdo->prepare('SELECT Mot_de_passe FROM utilisateur WHERE Id_utilisateur = :id AND Role = :role LIMIT 1');
+    $stmt->execute([':id' => (int)$_SESSION['user_id'], ':role' => 'administrateur']);
+    $hash = $stmt->fetchColumn();
+    if (!is_string($hash) || !password_verify($password, $hash)) {
+        reinitialiser_reponse(403, ['error' => 'Mot de passe incorrect.']);
+    }
     reinitialiser_executer($niveau);
 } catch (Throwable $e) {
-    header('Location: ' . $dashboard . '?reset=erreur');
-    exit;
+    error_log('[PharmaGeo] Échec de réinitialisation (code ' . $e->getCode() . ').');
+    reinitialiser_reponse(500, ['error' => 'La réinitialisation a échoué.']);
 }
 
 if ($niveau === 'total') {
-    // Plus aucun compte : détruire la session et renvoyer à la connexion
     $_SESSION = [];
     if (ini_get('session.use_cookies')) {
         $p = session_get_cookie_params();
-        setcookie(session_name(), '', time() - 42000, $p['path'], $p['domain'], $p['secure'], $p['httponly']);
+        setcookie(session_name(), '', ['expires' => time() - 42000, 'path' => $p['path'], 'domain' => $p['domain'], 'secure' => $p['secure'], 'httponly' => $p['httponly'], 'samesite' => $p['samesite'] ?? 'Lax']);
     }
     session_destroy();
-    header('Location: ' . $base . 'connexion.php');
-    exit;
 }
-
-header('Location: ' . $dashboard . '?reset=donnees');
-exit;
+reinitialiser_reponse(200, ['success' => true, 'niveau' => $niveau]);

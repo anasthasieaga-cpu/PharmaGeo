@@ -118,6 +118,8 @@
                     : 'GPS';
             }
             if (libelle) libelle.textContent = 'Actualiser';
+            var message = document.querySelector('.geo-position__message');
+            if (message) message.textContent = 'Localisation activée. Les distances sont calculées depuis votre position.';
         }
 
         // Retire le bandeau d'avertissement : la position est désormais connue.
@@ -161,10 +163,16 @@
             if (forcer || (config.reload && deplacement)) {
                 window.location.reload();
             }
-        }).catch(function () {
+        }).catch(function (erreur) {
             // Échec réseau ou position refusée : rien n'a changé côté
             // serveur, on laisse la page en l'état.
+            afficherErreur(erreur && erreur.message ? erreur.message : 'La position n’a pas pu être transmise. Vérifiez votre connexion puis réessayez.');
         });
+    }
+
+    function afficherErreur(texte) {
+        var zone = document.querySelector('.geo-position__message');
+        if (zone) zone.textContent = texte;
     }
 
     // La position utilisée pour le rendu de la page diffère-t-elle
@@ -182,17 +190,20 @@
     // la plateforme cherche à éviter. Sans GPS, aucune distance n'est affichée.
 
     function demanderPosition(options) {
-        return new Promise(function (resolve) {
+        return new Promise(function (resolve, reject) {
             navigator.geolocation.getCurrentPosition(
                 function (position) { resolve(position); },
-                function () { resolve(null); },
+                function (error) { reject(error); },
                 options
             );
         });
     }
 
     function detecterParGPS() {
-        if (!navigator.geolocation) { return Promise.resolve(false); }
+        if (!navigator.geolocation) {
+            afficherErreur('La géolocalisation n’est pas disponible dans ce navigateur.');
+            return Promise.resolve(false);
+        }
 
         // 1re tentative : haute precision (GPS materiel). Si elle echoue ou
         // expire (frequent sur ordinateur sans puce GPS), on retente en
@@ -201,9 +212,11 @@
         var optionsHaute = { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 };
         var optionsNormale = { enableHighAccuracy: false, timeout: 15000, maximumAge: 0 };
 
-        return demanderPosition(optionsHaute).then(function (position) {
-            if (!position) { return demanderPosition(optionsNormale); }
-            return position;
+        return demanderPosition(optionsHaute).catch(function (erreur) {
+            // Une permission refusée est définitive : ne pas provoquer une
+            // seconde demande, signaler la marche à suivre clairement.
+            if (erreur && erreur.code === 1) { throw erreur; }
+            return demanderPosition(optionsNormale);
         }).then(function (position) {
             if (!position || !position.coords) { return false; }
 
@@ -225,6 +238,17 @@
 
             appliquerPosition(lat, lng, 'gps', precision, forcer);
             return true;
+        }).catch(function (error) {
+            var message = 'La position n’a pas pu être obtenue. Vérifiez les réglages de localisation de votre appareil puis réessayez.';
+            if (error && error.code === 1) {
+                message = 'Vous avez refusé la localisation. Autorisez l’accès à votre position dans les réglages du navigateur pour calculer les distances.';
+            } else if (error && error.code === 2) {
+                message = 'Votre position est indisponible. Vérifiez que le GPS ou les services de localisation sont activés, puis réessayez.';
+            } else if (error && error.code === 3) {
+                message = 'La détection de votre position a dépassé le délai. Réessayez dans un endroit où le signal est meilleur.';
+            }
+            afficherErreur(message);
+            return false;
         });
     }
 
@@ -234,7 +258,7 @@
         marquerEnAttente();
 
         return detecterParGPS()
-            .catch(function () { /* position du serveur conservee */ })
+            .catch(function () { /* erreur déjà présentée à la personne */ })
             .then(function () { detectionEnCours = false; });
     }
 
@@ -265,6 +289,8 @@
             var bouton = e.target.closest ? e.target.closest('[data-geo-refresh]') : null;
             if (!bouton) { return; }
             e.preventDefault();
+            var message = document.querySelector('.geo-position__message');
+            if (message) message.textContent = 'Recherche de votre position…';
             forcer = true;
             detecterPosition();
         });

@@ -16,10 +16,13 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'administrateur') {
 // ===== TRAITEMENT DES ACTIONS =====
 $message = '';
 $message_type = '';
+$postAction = $_SERVER['REQUEST_METHOD'] === 'POST' && csrf_token_valide();
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$postAction) { http_response_code(403); exit('Jeton de sécurité invalide. Rechargez la page.'); }
+$actionData = $postAction ? $_POST : [];
 
 // ===== VALIDATION D'UNE PHARMACIE =====
-if (isset($_GET['action']) && $_GET['action'] === 'valider' && isset($_GET['id'])) {
-    $id = (int)$_GET['id'];
+if (($actionData['action'] ?? '') === 'valider' && isset($actionData['id'])) {
+    $id = (int)$actionData['id'];
     try {
         $stmt = $pdo->prepare("UPDATE pharmacie SET Statut = 'active' WHERE Id_pharmacie = :id");
         $stmt->execute([':id' => $id]);
@@ -39,14 +42,15 @@ if (isset($_GET['action']) && $_GET['action'] === 'valider' && isset($_GET['id']
         $message_type = "success";
         
     } catch(PDOException $e) {
-        $message = "Erreur lors de la validation : " . $e->getMessage();
+        error_log('[PharmaGeo] Échec de validation de pharmacie.');
+        $message = "Erreur lors de la validation de la pharmacie.";
         $message_type = "danger";
     }
 }
 
 // ===== REJET D'UNE PHARMACIE =====
-if (isset($_GET['action']) && $_GET['action'] === 'rejeter' && isset($_GET['id'])) {
-    $id = (int)$_GET['id'];
+if (($actionData['action'] ?? '') === 'rejeter' && isset($actionData['id'])) {
+    $id = (int)$actionData['id'];
     try {
         $stmt = $pdo->prepare("UPDATE pharmacie SET Statut = 'suspendue' WHERE Id_pharmacie = :id");
         $stmt->execute([':id' => $id]);
@@ -66,14 +70,15 @@ if (isset($_GET['action']) && $_GET['action'] === 'rejeter' && isset($_GET['id']
         $message_type = "warning";
         
     } catch(PDOException $e) {
-        $message = "Erreur lors du rejet : " . $e->getMessage();
+        error_log('[PharmaGeo] Échec du rejet de pharmacie.');
+        $message = "Erreur lors du rejet de la pharmacie.";
         $message_type = "danger";
     }
 }
 
 // ===== SUPPRESSION D'UNE PHARMACIE =====
-if (isset($_GET['action']) && $_GET['action'] === 'supprimer' && isset($_GET['id'])) {
-    $id = (int)$_GET['id'];
+if (($actionData['action'] ?? '') === 'supprimer' && isset($actionData['id'])) {
+    $id = (int)$actionData['id'];
     try {
         $stmt = $pdo->prepare("DELETE FROM pharmacie WHERE Id_pharmacie = :id");
         $stmt->execute([':id' => $id]);
@@ -93,7 +98,8 @@ if (isset($_GET['action']) && $_GET['action'] === 'supprimer' && isset($_GET['id
         $message_type = "danger";
         
     } catch(PDOException $e) {
-        $message = "Erreur lors de la suppression : " . $e->getMessage();
+        error_log('[PharmaGeo] Échec de suppression de pharmacie.');
+        $message = "Erreur lors de la suppression de la pharmacie.";
         $message_type = "danger";
     }
 }
@@ -161,7 +167,7 @@ try {
 } catch(PDOException $e) {
     $pharmacies = [];
     $pagination = pagination_calculer(0);
-    $message = "Erreur lors du chargement des pharmacies : " . $e->getMessage();
+    error_log('[PharmaGeo] Échec chargement pharmacies.'); $message = "Erreur lors du chargement des pharmacies.";
     $message_type = "danger";
 }
 
@@ -194,7 +200,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'view' && isset($_GET['id'])) 
             $view_permanences = $stmtP->fetchAll();
         }
     } catch(PDOException $e) {
-        $message = "Erreur lors du chargement du détail : " . $e->getMessage();
+        error_log('[PharmaGeo] Échec chargement détail pharmacie.'); $message = "Erreur lors du chargement des détails.";
         $message_type = "danger";
     }
 }
@@ -1189,16 +1195,8 @@ $page_title = 'Gestion des pharmacies - Administration PharmaGeo';
                                     <td class="text-end">
                                         <div class="d-flex gap-1 justify-content-end flex-wrap">
                                             <?php if ($pharm['Statut'] === 'en_attente'): ?>
-                                                <a href="<?php echo BASE_URL; ?>admin/pharmacies.php?action=valider&id=<?php echo $pharm['Id_pharmacie']; ?>&filtre=<?php echo $filtre; ?><?php echo $action === 'validation' || $action === 'valider' ? '&action=validation' : ''; ?>&search=<?php echo urlencode($search); ?>&page=<?php echo $pagination['page']; ?>" 
-                                                   class="btn-action-sm btn-approve" 
-                                                   onclick="return confirm('Valider cette pharmacie ?')">
-                                                    <i class="fas fa-check"></i> Valider
-                                                </a>
-                                                <a href="<?php echo BASE_URL; ?>admin/pharmacies.php?action=rejeter&id=<?php echo $pharm['Id_pharmacie']; ?>&filtre=<?php echo $filtre; ?><?php echo $action === 'validation' || $action === 'valider' ? '&action=validation' : ''; ?>&search=<?php echo urlencode($search); ?>&page=<?php echo $pagination['page']; ?>" 
-                                                   class="btn-action-sm btn-reject"
-                                                   onclick="return confirm('Rejeter cette pharmacie ?')">
-                                                    <i class="fas fa-times"></i> Rejeter
-                                                </a>
+                                                <form method="POST" class="d-inline" onsubmit="return confirm('Valider cette pharmacie ?')"><?php echo csrf_champ(); ?><input type="hidden" name="action" value="valider"><input type="hidden" name="id" value="<?php echo (int)$pharm['Id_pharmacie']; ?>"><button class="btn-action-sm btn-approve" type="submit"><i class="fas fa-check"></i> Valider</button></form>
+                                                <form method="POST" class="d-inline" onsubmit="return confirm('Rejeter cette pharmacie ?')"><?php echo csrf_champ(); ?><input type="hidden" name="action" value="rejeter"><input type="hidden" name="id" value="<?php echo (int)$pharm['Id_pharmacie']; ?>"><button class="btn-action-sm btn-reject" type="submit"><i class="fas fa-times"></i> Rejeter</button></form>
                                             <?php endif; ?>
                                             <a href="<?php echo BASE_URL; ?>admin/pharmacies.php?action=view&id=<?php echo $pharm['Id_pharmacie']; ?>&filtre=<?php echo $filtre; ?><?php echo $action === 'validation' || $action === 'valider' ? '&action=validation' : ''; ?>&search=<?php echo urlencode($search); ?>&page=<?php echo $pagination['page']; ?>" 
                                                class="btn-action-sm btn-view">
@@ -1208,11 +1206,7 @@ $page_title = 'Gestion des pharmacies - Administration PharmaGeo';
                                                class="btn-action-sm btn-edit">
                                                 <i class="fas fa-edit"></i>
                                             </a>
-                                            <a href="<?php echo BASE_URL; ?>admin/pharmacies.php?action=supprimer&id=<?php echo $pharm['Id_pharmacie']; ?>&filtre=<?php echo $filtre; ?><?php echo $action === 'validation' || $action === 'valider' ? '&action=validation' : ''; ?>&search=<?php echo urlencode($search); ?>&page=<?php echo $pagination['page']; ?>" 
-                                               class="btn-action-sm btn-delete"
-                                               onclick="return confirmDelete(<?php echo $pharm['Id_pharmacie']; ?>, '<?php echo addslashes($pharm['Nom']); ?>')">
-                                                <i class="fas fa-trash"></i>
-                                            </a>
+                                            <form method="POST" class="d-inline" onsubmit="return confirm('Supprimer définitivement cette pharmacie ?')"><?php echo csrf_champ(); ?><input type="hidden" name="action" value="supprimer"><input type="hidden" name="id" value="<?php echo (int)$pharm['Id_pharmacie']; ?>"><button class="btn-action-sm btn-delete" type="submit" aria-label="Supprimer la pharmacie"><i class="fas fa-trash"></i></button></form>
                                         </div>
                                     </td>
                                 </tr>
@@ -1285,26 +1279,6 @@ $page_title = 'Gestion des pharmacies - Administration PharmaGeo';
                     document.body.style.overflow = '';
                 }
             });
-
-            // ===== CONFIRMATION SUPPRESSION =====
-            window.confirmDelete = function(id, nom) {
-                event.preventDefault();
-                Swal.fire({
-                    title: '⚠️ Supprimer la pharmacie',
-                    text: `Voulez-vous vraiment supprimer la pharmacie "${nom}" ? Cette action est irréversible.`,
-                    icon: 'warning',
-                    showCancelButton: true,
-                    confirmButtonColor: '#DC2626',
-                    cancelButtonColor: '#64748B',
-                    confirmButtonText: 'Oui, supprimer',
-                    cancelButtonText: 'Annuler'
-                }).then((result) => {
-                    if (result.isConfirmed) {
-                        window.location.href = `<?php echo BASE_URL; ?>admin/pharmacies.php?action=supprimer&id=${id}&filtre=<?php echo $filtre; ?><?php echo $action === 'validation' || $action === 'valider' ? '&action=validation' : ''; ?>&search=<?php echo urlencode($search); ?>&page=<?php echo $pagination['page']; ?>`;
-                    }
-                });
-                return false;
-            };
 
             // ===== KEYBOARD SHORTCUTS =====
             document.addEventListener('keydown', function(e) {
@@ -1442,11 +1416,7 @@ $page_title = 'Gestion des pharmacies - Administration PharmaGeo';
                 </div>
                 <div class="modal-footer">
                     <?php if ($view_pharmacie['Statut'] === 'en_attente'): ?>
-                        <a href="<?php echo BASE_URL; ?>admin/pharmacies.php?action=valider&id=<?php echo $view_pharmacie['Id_pharmacie']; ?>&filtre=<?php echo $filtre; ?>&search=<?php echo urlencode($search); ?>&page=<?php echo $pagination['page']; ?>" 
-                           class="btn btn-success" style="border-radius: 50px; padding: 8px 24px;"
-                           onclick="return confirm('Valider cette pharmacie ?')">
-                            <i class="fas fa-check"></i> Valider
-                        </a>
+                        <form method="POST" class="d-inline" onsubmit="return confirm('Valider cette pharmacie ?')"><?php echo csrf_champ(); ?><input type="hidden" name="action" value="valider"><input type="hidden" name="id" value="<?php echo (int)$view_pharmacie['Id_pharmacie']; ?>"><button class="btn btn-success" type="submit" style="border-radius: 50px; padding: 8px 24px;"><i class="fas fa-check"></i> Valider</button></form>
                     <?php endif; ?>
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" style="border-radius: 50px; padding: 8px 24px;">
                         Fermer

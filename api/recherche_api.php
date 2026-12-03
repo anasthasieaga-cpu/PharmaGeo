@@ -11,7 +11,7 @@ header('Content-Type: application/json; charset=utf-8');
 
 $query = isset($_GET['q']) ? trim($_GET['q']) : '';
 
-if (mb_strlen($query) < 1) {
+if (mb_strlen($query) < 2) {
     echo json_encode([]);
     exit;
 }
@@ -32,18 +32,23 @@ try {
                    AND EXISTS (SELECT 1 FROM pharmacie p WHERE p.Id_pharmacie = s.Id_pharmacie AND p.Statut = 'active')
                 ) as disponible
             FROM medicament m
-            WHERE (m.Nom_commercial LIKE :terme
-               OR m.DCI LIKE :terme
+            WHERE (m.Nom_commercial LIKE :nom
+               OR m.DCI LIKE :dci
                OR m.Id_medicament IN (
-                   SELECT Id_medicament FROM medicament_synonyme WHERE Libelle LIKE :terme
+                   SELECT Id_medicament FROM medicament_synonyme WHERE Libelle LIKE :synonyme
                ))
-            AND m.Statut = 'actif'
-            ORDER BY m.Nom_commercial ASC
+            ORDER BY CASE WHEN m.Nom_commercial LIKE :nom_prioritaire THEN 0 ELSE 1 END,
+                     m.Nom_commercial ASC
             LIMIT 10";
 
     $stmt = $pdo->prepare($sql);
-    $terme = '%' . $query . '%';
-    $stmt->execute([':terme' => $terme]);
+    $debut = $query . '%';
+    $stmt->execute([
+        ':nom' => $debut,
+        ':dci' => $debut,
+        ':synonyme' => $debut,
+        ':nom_prioritaire' => $debut
+    ]);
     $resultats = $stmt->fetchAll();
 
     echo json_encode($resultats);
