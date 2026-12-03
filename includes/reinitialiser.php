@@ -18,16 +18,12 @@
 
 require_once __DIR__ . '/bootstrap.php';
 
-// Base URL (attendues par le projet : '.../pharmageo/')
+// URL de base centralisée par includes/url_config.php.
 function reinitialiser_base_url() {
     if (defined('BASE_URL')) {
         return BASE_URL;
     }
-    $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-    $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
-    $script = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '');
-    $racine = rtrim(dirname(dirname($script)), '/');
-    return $scheme . '://' . $host . $racine . '/';
+    return function_exists('pharma_base_url') ? pharma_base_url() : '/';
 }
 
 // Vide les tables ciblées selon le niveau demandé

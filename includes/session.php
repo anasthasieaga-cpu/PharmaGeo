@@ -8,6 +8,7 @@
 // ===== GESTION DES SESSIONS =====
 // Ce fichier doit toujours être inclus APRÈS includes/config.php
 // (config.php doit être chargé en premier pour définir les constantes/fonctions utilitaires).
+require_once __DIR__ . '/url_config.php';
 
 if (session_status() === PHP_SESSION_NONE) {
     session_name('PHARMAGEO_SESSID');
@@ -20,7 +21,7 @@ if (session_status() === PHP_SESSION_NONE) {
     ini_set('session.use_strict_mode', '1');
     ini_set('session.use_trans_sid', '0');
     $cookiePath = '/';
-    $cookieBase = defined('BASE_URL') ? BASE_URL : trim((string)(getenv('PHARMAGEO_BASE_URL') ?: ''));
+    $cookieBase = defined('BASE_URL') ? BASE_URL : pharma_base_url();
     if ($cookieBase !== '') {
         $cookiePath = (string)(parse_url($cookieBase, PHP_URL_PATH) ?: '/');
     } else {

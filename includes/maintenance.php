@@ -1,6 +1,7 @@
 <?php
 // ============================================================
 require_once __DIR__ . '/session.php';
+require_once __DIR__ . '/url_config.php';
 // PharmaGeo — Mode maintenance
 // Lecture/écriture du paramètre maintenance_mode dans la table
 // `settings` et blocage de la plateforme pour tous les
@@ -164,29 +165,7 @@ function maintenance_base_url() {
         $base = BASE_URL;
         return $base;
     }
-    $configured = trim((string)(getenv('PHARMAGEO_BASE_URL') ?: ''));
-    $parts = $configured !== '' ? parse_url($configured) : false;
-    if (is_array($parts) && in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true) && !empty($parts['host']) && !isset($parts['user']) && !isset($parts['pass']) && !isset($parts['query']) && !isset($parts['fragment'])) {
-        $base = strtolower($parts['scheme']) . '://' . $parts['host'] . (isset($parts['port']) ? ':' . $parts['port'] : '') . rtrim(($parts['path'] ?? '/') ?: '/', '/') . '/';
-        return $base;
-    }
-    $localHost = strtolower((string)(parse_url('http://' . ($_SERVER['HTTP_HOST'] ?? ''), PHP_URL_HOST) ?: ''));
-    $isLocal = in_array($localHost, ['localhost', '127.0.0.1', '::1'], true) && in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true);
-    $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-    if (getenv('PHARMAGEO_TRUST_PROXY_HTTPS') === '1') {
-        $forwardedProto = strtolower(trim(explode(',', (string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''))[0]));
-        if ($forwardedProto === 'https') $scheme = 'https';
-    }
-    $host = $isLocal ? ($_SERVER['HTTP_HOST'] ?? 'localhost') : '';
-    $racine = str_replace('\\', '/', dirname(__DIR__));
-    $docroot = str_replace('\\', '/', rtrim($_SERVER['DOCUMENT_ROOT'] ?? '', '/\\'));
-    if ($docroot !== '' && stripos($racine, $docroot) === 0) {
-        $prefixe = rtrim(substr($racine, strlen($docroot)), '/');
-        $base = ($host !== '' ? $scheme . '://' . $host : '') . $prefixe . '/';
-    } else {
-        // Repli : le projet n'est pas sous la racine web (alias Apache).
-        $base = $host !== '' ? $scheme . '://' . $host . '/' : '/';
-    }
+    $base = pharma_base_url();
     return $base;
 }
 

@@ -30,15 +30,8 @@ Options -Indexes
     Header always set Permissions-Policy "geolocation=(self), camera=(), microphone=()"
 </IfModule>
 
-# Page d'erreur personnalisée (crée ces fichiers si tu veux les utiliser)
-# ErrorDocument 404 /PharmaGeo/404.php
-# ErrorDocument 500 /PharmaGeo/500.php
-
-# Réécriture d'URL (désactivée par défaut, prête si besoin plus tard)
-<IfModule mod_rewrite.c>
-    RewriteEngine On
-    RewriteBase /PharmaGeo/
-</IfModule>
+# Les pages d'erreur et les règles de réécriture sont à configurer selon
+# l'environnement d'hébergement; aucune règle de réécriture n'est active ici.
 
 # ==============================================================
 # MODE MAINTENANCE

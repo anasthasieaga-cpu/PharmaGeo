@@ -5,12 +5,14 @@
 En production, configurer ces variables dans l’environnement du service PHP (Apache/PHP-FPM), jamais dans un fichier accessible depuis le web :
 
 - `PHARMAGEO_ENV=production`
-- `PHARMAGEO_BASE_URL=https://<nom-de-domaine-public>/` (ou le chemin de base réel)
+- `PHARMAGEO_BASE_URL=https://pharmageo.yes.bj/`
 - `PHARMAGEO_DB_HOST`, `PHARMAGEO_DB_NAME`, `PHARMAGEO_DB_USER`, `PHARMAGEO_DB_PASS`
 - `PHARMAGEO_MAIL_ENABLE=1`, `PHARMAGEO_MAIL_HOST`, `PHARMAGEO_MAIL_PORT`, `PHARMAGEO_MAIL_USERNAME`, `PHARMAGEO_MAIL_PASSWORD`, `PHARMAGEO_MAIL_FROM`
 - Après validation complète de HTTPS : `PHARMAGEO_FORCE_HTTPS=1` et `PHARMAGEO_HSTS=1`
 
 `PHARMAGEO_TRUST_PROXY_HTTPS=1` ne doit être activé que si un proxy de confiance termine TLS et remplace lui-même l’en-tête `X-Forwarded-Proto`. Sinon, un client pourrait falsifier cet en-tête.
+
+La configuration URL partagée (`includes/url_config.php`) refuse les valeurs de base `localhost` et `127.0.0.1` hors du développement local. En production, elle utilise toujours `https://pharmageo.yes.bj/`, même si une ancienne valeur locale est restée dans l’environnement du serveur. En local, `PHARMAGEO_ENV=development` garde les URLs sous le sous-dossier XAMPP.
 
 Le compte SQL de l’application doit être dédié, limité à la base PharmaGeo et privé des droits d’administration globale. Les identifiants ne doivent pas être ceux de `root`.
 

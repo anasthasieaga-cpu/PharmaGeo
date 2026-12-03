@@ -6,31 +6,21 @@
 // ============================================================
 
 // ===== ENVIRONNEMENT ET ERREURS =====
-$pharmaEnv = strtolower(trim((string)(getenv('PHARMAGEO_ENV') ?: '')));
-$requestHost = strtolower((string)(parse_url('http://' . ($_SERVER['HTTP_HOST'] ?? ''), PHP_URL_HOST) ?: ''));
-$loopback = in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true);
-$localHost = in_array($requestHost, ['localhost', '127.0.0.1', '::1'], true) || preg_match('/\.test$/', $requestHost);
-$pharmaLocalDev = $pharmaEnv !== 'production' && $localHost && $loopback;
+require_once __DIR__ . '/url_config.php';
+$pharmaUrlSettings = pharma_url_settings();
+$pharmaEnv = $pharmaUrlSettings['environment'];
+$requestHost = $pharmaUrlSettings['request_host'];
+$loopback = $pharmaUrlSettings['loopback'];
+$pharmaLocalDev = $pharmaUrlSettings['local_development'];
 error_reporting(E_ALL);
 ini_set('display_errors', $pharmaLocalDev ? '1' : '0');
 ini_set('display_startup_errors', '0');
 ini_set('log_errors', '1');
 
-$pharmaHttps = (!empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off');
-if (getenv('PHARMAGEO_TRUST_PROXY_HTTPS') === '1') {
-    $proxyProto = strtolower(trim(explode(',', (string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''))[0]));
-    $pharmaHttps = $pharmaHttps || $proxyProto === 'https';
-}
+$pharmaHttps = $pharmaUrlSettings['https'];
 
-// En production, PHARMAGEO_BASE_URL doit être configurée côté serveur.
-// Sans cette valeur, les liens générés restent relatifs et ne font pas confiance à HTTP_HOST.
-$configuredBaseUrl = trim((string)(getenv('PHARMAGEO_BASE_URL') ?: ''));
-$configuredBaseParts = $configuredBaseUrl !== '' ? parse_url($configuredBaseUrl) : false;
-if ($configuredBaseUrl !== '' && (!is_array($configuredBaseParts) || !in_array(strtolower($configuredBaseParts['scheme'] ?? ''), ['http', 'https'], true) || empty($configuredBaseParts['host']) || isset($configuredBaseParts['user']) || isset($configuredBaseParts['pass']) || isset($configuredBaseParts['query']) || isset($configuredBaseParts['fragment']))) {
-    error_log('[PharmaGeo] PHARMAGEO_BASE_URL invalide; URL relative utilisée.');
-    $configuredBaseUrl = '';
-    $configuredBaseParts = false;
-}
+$configuredBaseUrl = $pharmaUrlSettings['base_url'];
+$configuredBaseParts = $pharmaUrlSettings['base_parts'];
 
 $forceHttps = getenv('PHARMAGEO_FORCE_HTTPS') === '1';
 if ($forceHttps && !$pharmaHttps) {
@@ -86,18 +76,7 @@ if (isset($_SERVER['DOCUMENT_ROOT']) && !empty($_SERVER['DOCUMENT_ROOT'])) {
     }
 }
 
-$baseUrl = $base_path;
-if ($configuredBaseUrl !== '') {
-    $baseUrl = strtolower($configuredBaseParts['scheme']) . '://' . $configuredBaseParts['host']
-        . (isset($configuredBaseParts['port']) ? ':' . $configuredBaseParts['port'] : '')
-        . rtrim(($configuredBaseParts['path'] ?? '/') ?: '/', '/') . '/';
-} elseif ($pharmaLocalDev) {
-    $hostHeader = (string)($_SERVER['HTTP_HOST'] ?? 'localhost');
-    if (!preg_match('/^(localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?$/i', $hostHeader)) {
-        $hostHeader = 'localhost';
-    }
-    $baseUrl = ($pharmaHttps ? 'https://' : 'http://') . $hostHeader . $base_path;
-}
+$baseUrl = $configuredBaseUrl !== '' ? $configuredBaseUrl : $base_path;
 define('BASE_URL', $baseUrl);
 define('BASE_PATH', realpath(__DIR__ . '/..') . '/');
 
